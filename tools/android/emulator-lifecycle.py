@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
-from config import ConfigError, validate_boolean, validate_choice, validate_number  # noqa: E402
+from config import ConfigError, validate_boolean, validate_choice  # noqa: E402
 from tools.common.project_config import (  # noqa: E402
     ProjectConfigError, add_config_argument, load_project_config,
 )
@@ -37,18 +37,12 @@ from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E
 APP_NAME = "Ciao-GUI"
 APP_PACKAGE = "com.dave2k.ciaogui"
 AVD_NAME: str | None = None
-TIMEOUT = 10.0
-ADB_TIMEOUT = 10.0
-BOOT_TIMEOUT = 60.0
-APP_TIMEOUT = 20.0
-WAIT_TIME = 5.0
 DRY_RUN = False
 VERBOSE = False
 CURRENT_STAGE = "inizializzazione"
 FINAL_DIAGNOSTICS: dict[str, object] = {}
 POLL_INTERVAL = 0.2
 REMOTE_UI_XML = "/sdcard/ciao-gui-recents.xml"
-ACTIVE_DEADLINE: float | None = None
 ACTIVE_ADB: str | None = None
 ACTIVE_SERIAL: str | None = None
 ACTIVE_AVD_NAME: str | None = None
@@ -59,10 +53,6 @@ EMULATOR_POLICY = "keep_open"
 
 class LifecycleError(RuntimeError):
     """Errore operativo che interrompe la procedura."""
-
-
-class CommandTimeoutError(LifecycleError):
-    """Un singolo comando esterno ha superato il proprio limite massimo."""
 
 
 def show_step(number: int, title: str) -> None:
@@ -96,10 +86,7 @@ def cleanup_owned_emulator_on_error() -> None:
         if not serial and ACTIVE_AVD_NAME:
             serial = find_running_avd(ACTIVE_ADB, ACTIVE_AVD_NAME)
         if serial and serial.startswith("emulator-"):
-            result = command(
-                [ACTIVE_ADB, "-s", serial, "emu", "kill"],
-                timeout=max(ADB_TIMEOUT, 5.0),
-            )
+            result = command([ACTIVE_ADB, "-s", serial, "emu", "kill"])
             if result.returncode == 0:
                 AVD_STARTED_BY_SCRIPT = False
                 print(f"Cleanup di emergenza: AVD {ACTIVE_AVD_NAME} ({serial}) arrestato.", flush=True)
@@ -108,16 +95,11 @@ def cleanup_owned_emulator_on_error() -> None:
         process = ACTIVE_EMULATOR_PROCESS
         if process is not None and process.poll() is None:
             process.terminate()
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
+            process.wait()
             AVD_STARTED_BY_SCRIPT = False
             print(f"Cleanup di emergenza: processo AVD {ACTIVE_AVD_NAME} terminato.", flush=True)
-    except (OSError, subprocess.TimeoutExpired, LifecycleError) as error:
+    except (OSError, LifecycleError) as error:
         print(f"AVVISO: cleanup di emergenza AVD non riuscito: {error}", file=sys.stderr)
-
 
 def find_sdk() -> Path:
     candidates: list[Path] = []
@@ -166,67 +148,19 @@ def find_tool(env_name: str, sdk_path: Path, relative: str, executable: str) -> 
 def command(
     args: list[str],
     *,
-    timeout: float | None = None,
     check: bool = False,
 ) -> subprocess.CompletedProcess[str]:
-    effective_timeout = timeout if timeout is not None else max(ADB_TIMEOUT, 1.0)
-    debug(f"exec: {' '.join(args)} (timeout={effective_timeout:g}s)")
-    if ACTIVE_DEADLINE is not None:
-        remaining = ACTIVE_DEADLINE - time.monotonic()
-        if remaining <= 0:
-            fail(f"Tempo esaurito durante il comando: {' '.join(args)}")
-        effective_timeout = min(effective_timeout, remaining)
-
-    started = time.monotonic()
+    debug(f"exec: {' '.join(args)}")
     process = None
     try:
         process = subprocess.Popen(
             args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         )
-        if 0 < WAIT_TIME < effective_timeout:
-            try:
-                output, _ = process.communicate(timeout=WAIT_TIME)
-            except subprocess.TimeoutExpired as warning:
-                elapsed = time.monotonic() - started
-                partial = warning.output or ""
-                if isinstance(partial, bytes):
-                    partial = partial.decode(errors="replace")
-                print(
-                    f"WARNING [Android/lifecycle]: comando ancora in esecuzione dopo "
-                    f"{elapsed:.1f}s; wait_time={WAIT_TIME:g}s, "
-                    f"timeout={effective_timeout:g}s. Fase={CURRENT_STAGE}; "
-                    f"AVD={AVD_NAME or 'n/d'}; seriale={ACTIVE_SERIAL or 'n/d'}; "
-                    f"comando={' '.join(args)}. Continuo ad attendere; Ctrl+C interrompe. "
-                    f"Ultimo output: {partial.strip()[-1000:] or 'nessun output.'}",
-                    flush=True,
-                )
-                try:
-                    output, _ = process.communicate(timeout=max(0.01, effective_timeout - elapsed))
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    output, _ = process.communicate()
-                    raise CommandTimeoutError(
-                        f"TIMEOUT dopo {effective_timeout:g}s durante {CURRENT_STAGE}: "
-                        f"{' '.join(args)}\n{(output or '').strip()[-3000:]}"
-                    )
-        else:
-            try:
-                output, _ = process.communicate(timeout=effective_timeout)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                output, _ = process.communicate()
-                raise CommandTimeoutError(
-                    f"TIMEOUT dopo {effective_timeout:g}s durante {CURRENT_STAGE}: "
-                    f"{' '.join(args)}\n{(output or '').strip()[-3000:]}"
-                )
+        output, _ = process.communicate()
     except KeyboardInterrupt:
         if process is not None and process.poll() is None:
             process.terminate()
-            try:
-                process.communicate(timeout=2)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.communicate()
+            process.communicate()
         raise
     except OSError as error:
         fail(f"Impossibile eseguire {' '.join(args)}: {error}")
@@ -236,13 +170,12 @@ def command(
         fail(f"Comando non riuscito ({result.returncode}): {' '.join(args)}\n{result.stdout.strip()}")
     return result
 
-
-def adb_command(adb: str, *args: str, serial: str | None = None, timeout: float | None = None) -> subprocess.CompletedProcess[str]:
+def adb_command(adb: str, *args: str, serial: str | None = None) -> subprocess.CompletedProcess[str]:
     argv = [adb]
     if serial:
         argv.extend(["-s", serial])
     argv.extend(args)
-    return command(argv, timeout=timeout)
+    return command(argv)
 
 
 def device_rows(adb: str) -> list[tuple[str, str]]:
@@ -258,7 +191,7 @@ def device_rows(adb: str) -> list[tuple[str, str]]:
 
 
 def avd_for_serial(adb: str, serial: str) -> str:
-    result = adb_command(adb, "emu", "avd", "name", serial=serial, timeout=ADB_TIMEOUT)
+    result = adb_command(adb, "emu", "avd", "name", serial=serial)
     if result.returncode != 0:
         return ""
     return result.stdout.splitlines()[0].strip() if result.stdout.splitlines() else ""
@@ -278,53 +211,23 @@ def find_running_avd(adb: str, avd_name: str | None = None) -> str:
 def wait_for(
     description: str,
     predicate: Callable[[], tuple[bool, str]],
-    *, timeout: float | None = None,
 ) -> None:
-    global ACTIVE_DEADLINE
-    limit = TIMEOUT if timeout is None else timeout
-    started = time.monotonic()
-    deadline = started + limit
+    print(f"In attesa di conferma: {description}.", flush=True)
     last_detail = "nessun risultato"
-    warned = False
     while True:
-        ACTIVE_DEADLINE = deadline
         try:
             complete, detail = predicate()
             last_detail = detail or last_detail
             if complete:
+                print(f"Confermato: {description}.", flush=True)
                 return
-        except CommandTimeoutError:
-            raise
         except LifecycleError as error:
             last_detail = str(error)
-        finally:
-            ACTIVE_DEADLINE = None
-
-        now = time.monotonic()
-        elapsed = now - started
-        if not warned and 0 < WAIT_TIME < limit and elapsed >= WAIT_TIME:
-            print(
-                f"WARNING [Android/lifecycle]: {description} ancora in attesa "
-                f"dopo {elapsed:.1f}s. Fase={CURRENT_STAGE}; AVD={AVD_NAME or 'n/d'}; "
-                f"seriale={ACTIVE_SERIAL or 'n/d'}; wait_time={WAIT_TIME:g}s; "
-                f"timeout={limit:g}s. Ultima risposta: {last_detail}. "
-                "Continuo ad attendere; premi Ctrl+C per interrompere.",
-                flush=True,
-            )
-            warned = True
-        remaining = deadline - now
-        if remaining <= 0:
-            fail(
-                f"TIMEOUT dopo {limit:g}s: {description} non confermata.\n"
-                f"Fase: {CURRENT_STAGE}; AVD: {AVD_NAME or 'n/d'}; "
-                f"seriale: {ACTIVE_SERIAL or 'n/d'}.\n"
-                f"Ultima diagnostica: {last_detail}"
-            )
-        time.sleep(min(POLL_INTERVAL, remaining))
-
+            debug(f"{description}: {last_detail}")
+        time.sleep(POLL_INTERVAL)
 
 def app_is_open(adb: str, serial: str) -> tuple[bool, str]:
-    result = adb_command(adb, "shell", "dumpsys", "activity", "recents", serial=serial, timeout=ADB_TIMEOUT)
+    result = adb_command(adb, "shell", "dumpsys", "activity", "recents", serial=serial)
     if result.returncode != 0:
         fail(
             "Impossibile determinare se l'app è aperta: "
@@ -345,8 +248,8 @@ def app_is_open(adb: str, serial: str) -> tuple[bool, str]:
 
 
 def app_in_foreground(adb: str, serial: str) -> tuple[bool, str]:
-    window = adb_command(adb, "shell", "dumpsys", "window", "windows", serial=serial, timeout=ADB_TIMEOUT)
-    activity = adb_command(adb, "shell", "dumpsys", "activity", "activities", serial=serial, timeout=ADB_TIMEOUT)
+    window = adb_command(adb, "shell", "dumpsys", "window", "windows", serial=serial)
+    activity = adb_command(adb, "shell", "dumpsys", "activity", "activities", serial=serial)
     if window.returncode != 0 or activity.returncode != 0:
         fail(
             "Impossibile determinare se l'app è aperta: "
@@ -368,12 +271,12 @@ def app_in_foreground(adb: str, serial: str) -> tuple[bool, str]:
 def read_recents_xml(adb: str, serial: str) -> str:
     dump = adb_command(
         adb, "shell", "uiautomator", "dump", "--compressed", REMOTE_UI_XML,
-        serial=serial, timeout=TIMEOUT,
+        serial=serial,
     )
     if dump.returncode != 0 or "dumped to" not in dump.stdout.lower():
         fail(f"UIAutomator non ha prodotto la gerarchia Recenti: {dump.stdout.strip()}")
-    read = adb_command(adb, "shell", "cat", REMOTE_UI_XML, serial=serial, timeout=ADB_TIMEOUT)
-    adb_command(adb, "shell", "rm", "-f", REMOTE_UI_XML, serial=serial, timeout=ADB_TIMEOUT)
+    read = adb_command(adb, "shell", "cat", REMOTE_UI_XML, serial=serial)
+    adb_command(adb, "shell", "rm", "-f", REMOTE_UI_XML, serial=serial)
     if read.returncode != 0 or "<hierarchy" not in read.stdout:
         fail(f"Impossibile leggere la gerarchia Recenti: {read.stdout.strip()}")
     return read.stdout
@@ -453,6 +356,21 @@ def recents_contains_app(adb: str, serial: str) -> tuple[bool, str, tuple[int, i
     return bounds is not None, f"scheda {APP_NAME} presente" if bounds else f"scheda {APP_NAME} assente", bounds
 
 
+def is_task_closed_announcement(event_line: str) -> bool:
+    """Riconosce l'annuncio TYPE_ANNOUNCEMENT emesso da Launcher3 al dismiss."""
+    if "TYPE_ANNOUNCEMENT" not in event_line:
+        return False
+    if not re.search(
+        r"PackageName: (?:com\.google\.android\.apps\.nexuslauncher|com\.android\.launcher3)",
+        event_line,
+        re.IGNORECASE,
+    ):
+        return False
+    normalized = unicodedata.normalize("NFKD", event_line).casefold()
+    normalized = "".join(char for char in normalized if not unicodedata.combining(char))
+    return "attivita chiusa" in normalized or "task closed" in normalized
+
+
 def dismiss_app_card(adb: str, serial: str) -> None:
     try:
         present, detail, bounds = recents_contains_app(adb, serial)
@@ -468,29 +386,48 @@ def dismiss_app_card(adb: str, serial: str) -> None:
     if start_y <= end_y:
         start_y, end_y = y2 - 1, y1 + 1
 
-    dismissed = adb_command(
-        adb, "shell", "input", "swipe",
-        str(center_x), str(start_y), str(center_x), str(end_y), "350",
-        serial=serial, timeout=3,
+    listener = subprocess.Popen(
+        [adb, "-s", serial, "shell", "uiautomator", "events"],
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=1,
     )
-    if dismissed.returncode != 0:
-        fail(f"Swipe per rimuovere la scheda di {APP_NAME} non riuscito: {dismissed.stdout.strip()}")
-    print(f"Swipe di rimozione eseguito sulla scheda di {APP_NAME}.")
+    if listener.stdout is None:
+        listener.terminate()
+        listener.wait()
+        fail("Impossibile acquisire gli eventi di accessibilità di Launcher3.")
+    try:
+        # Attende l'aggancio di UiAutomation prima di eseguire il gesto.
+        time.sleep(0.25)
+        if listener.poll() is not None:
+            output = listener.stdout.read()
+            fail(f"Listener degli eventi di accessibilità terminato prima dello swipe: {output.strip()}")
 
-    def card_removed() -> tuple[bool, str]:
-        still_present, detail, _ = recents_contains_app(adb, serial)
-        return not still_present, detail
+        dismissed = adb_command(
+            adb, "shell", "input", "swipe",
+            str(center_x), str(start_y), str(center_x), str(end_y), "350",
+            serial=serial,
+        )
+        if dismissed.returncode != 0:
+            fail(f"Swipe per rimuovere la scheda di {APP_NAME} non riuscito: {dismissed.stdout.strip()}")
+        print(f"Swipe di rimozione eseguito sulla scheda di {APP_NAME}.")
 
-    wait_for(
-        f"rimozione della scheda di {APP_NAME} da Recenti",
-        card_removed,
-        timeout=APP_TIMEOUT,
-    )
-    print(f"Scheda di {APP_NAME} rimossa da Recenti e verifica completata.")
+        print("In attesa dell'annuncio di Launcher3: «Attività chiusa».", flush=True)
+        for event_line in listener.stdout:
+            debug(f"accessibility event: {event_line.rstrip()}")
+            if is_task_closed_announcement(event_line):
+                print(
+                    f"Confermato: Launcher3 ha notificato la rimozione della scheda "
+                    f"di {APP_NAME} («Attività chiusa»).", flush=True,
+                )
+                return
+        fail("Listener degli eventi di accessibilità terminato senza l'annuncio «Attività chiusa».")
+    finally:
+        if listener.poll() is None:
+            listener.terminate()
+        listener.communicate()
 
 
 def go_home_and_wait(adb: str, serial: str, reason: str) -> None:
-    home = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_HOME", serial=serial, timeout=ADB_TIMEOUT)
+    home = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_HOME", serial=serial)
     if home.returncode != 0:
         fail(f"Impossibile tornare alla Home {reason}: {home.stdout.strip()}")
 
@@ -501,7 +438,6 @@ def go_home_and_wait(adb: str, serial: str, reason: str) -> None:
     wait_for(
         f"uscita di {APP_NAME} dal primo piano {reason}",
         app_left_foreground,
-        timeout=APP_TIMEOUT,
     )
     print(f"Home confermata {reason}.")
 
@@ -524,7 +460,7 @@ def display_dimensions_from_xml(xml_text: str) -> tuple[int, int] | None:
 
 
 def open_recents(adb: str, serial: str) -> None:
-    size = adb_command(adb, "shell", "wm", "size", serial=serial, timeout=ADB_TIMEOUT)
+    size = adb_command(adb, "shell", "wm", "size", serial=serial)
     if size.returncode != 0:
         fail(f"Impossibile rilevare la dimensione dello schermo per aprire Recenti: {size.stdout.strip()}")
 
@@ -546,24 +482,24 @@ def open_recents(adb: str, serial: str) -> None:
 
     down = adb_command(
         adb, "shell", "input", "motionevent", "DOWN",
-        str(center_x), str(start_y), serial=serial, timeout=ADB_TIMEOUT,
+        str(center_x), str(start_y), serial=serial,
     )
     if down.returncode != 0:
         fail(f"Impossibile iniziare il gesto per aprire Recenti: {down.stdout.strip()}")
     move = adb_command(
         adb, "shell", "input", "motionevent", "MOVE",
-        str(center_x), str(hold_y), serial=serial, timeout=ADB_TIMEOUT,
+        str(center_x), str(hold_y), serial=serial,
     )
     if move.returncode != 0:
         adb_command(adb, "shell", "input", "motionevent", "CANCEL",
-                    str(center_x), str(hold_y), serial=serial, timeout=ADB_TIMEOUT)
+                    str(center_x), str(hold_y), serial=serial)
         fail(f"Impossibile completare il movimento per aprire Recenti: {move.stdout.strip()}")
     # Breve permanenza richiesta dal gesto touch per aprire Recenti:
     # non è un'attesa di disponibilità e non sostituisce le verifiche di stato.
     time.sleep(0.8)
     up = adb_command(
         adb, "shell", "input", "motionevent", "UP",
-        str(center_x), str(hold_y), serial=serial, timeout=ADB_TIMEOUT,
+        str(center_x), str(hold_y), serial=serial,
     )
     if up.returncode != 0:
         fail(f"Impossibile rilasciare il gesto per aprire Recenti: {up.stdout.strip()}")
@@ -575,7 +511,7 @@ def open_recents(adb: str, serial: str) -> None:
     ):
         window = adb_command(
             adb, "shell", "dumpsys", "window", "windows",
-            serial=serial, timeout=ADB_TIMEOUT,
+            serial=serial,
         )
         fail(
             "Il gesto non ha aperto la schermata Recenti. "
@@ -587,7 +523,7 @@ def open_recents(adb: str, serial: str) -> None:
 def app_state_diagnostics(adb: str, serial: str) -> dict[str, object]:
     recent, recent_detail = app_is_open(adb, serial)
     foreground, foreground_detail = app_in_foreground(adb, serial)
-    process = adb_command(adb, "shell", "pidof", APP_PACKAGE, serial=serial, timeout=ADB_TIMEOUT)
+    process = adb_command(adb, "shell", "pidof", APP_PACKAGE, serial=serial)
     running = process.returncode == 0 and bool(process.stdout.strip())
     return {
         "package": APP_PACKAGE,
@@ -601,20 +537,15 @@ def app_state_diagnostics(adb: str, serial: str) -> dict[str, object]:
 
 
 def force_stop_app_process(adb: str, serial: str) -> None:
-    """Arresta il package e verifica la scomparsa del PID entro il timeout."""
+    """Arresta il package e verifica la scomparsa del PID."""
     try:
-        result = force_stop_and_verify(
-            adb, serial, APP_PACKAGE,
-            timeout=APP_TIMEOUT, warning_after=WAIT_TIME,
-            adb_timeout=ADB_TIMEOUT, poll_interval=POLL_INTERVAL,
-        )
+        result = force_stop_and_verify(adb, serial, APP_PACKAGE, poll_interval=POLL_INTERVAL)
     except AndroidAppProcessError as error:
         fail(str(error))
     print(
         f"Processo {APP_PACKAGE} arrestato; assenza del PID verificata "
         f"(PID precedente: {result.get('pid_before') or 'nessuno'})."
     )
-
 
 def close_app_from_recents(adb: str, serial: str) -> None:
     go_home_and_wait(adb, serial, "prima di aprire Recenti")
@@ -629,6 +560,10 @@ def close_app_from_recents(adb: str, serial: str) -> None:
 def parse_arguments(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(description="Gestione lifecycle Android.")
     add_config_argument(parser)
+    parser.add_argument(
+        "--verbose", action="store_true",
+        help="mostra i comandi ADB e la diagnostica dettagliata",
+    )
     device = parser.add_mutually_exclusive_group()
     device.add_argument("--serial", metavar="SERIALE", help="seriale ADB del dispositivo per questa esecuzione")
     device.add_argument("--avd-name", metavar="NOME", help="nome AVD selezionato per questa esecuzione")
@@ -648,8 +583,7 @@ def load_configuration(argv: list[str] | None = None) -> SimpleNamespace:
     if not isinstance(params, dict):
         raise ConfigError("Sezione execution.tools.android.lifecycle mancante o non valida.")
     allowed = {
-        "app_name", "app_package", "timeout", "adb_timeout", "boot_timeout",
-        "app_timeout", "wait_time", "app_mode", "emulator_policy", "dry_run", "verbose",
+        "app_name", "app_package", "app_mode", "emulator_policy", "dry_run", "verbose",
     }
     unknown = sorted(set(params) - allowed)
     missing = sorted(allowed - set(params))
@@ -675,21 +609,15 @@ def load_configuration(argv: list[str] | None = None) -> SimpleNamespace:
         **text_values,
         avd_name=args.avd_name.strip() if args.avd_name else None,
         serial=args.serial.strip() if args.serial else None,
-        timeout=validate_number(params, "timeout", minimum=0),
-        adb_timeout=validate_number(params, "adb_timeout", minimum=0),
-        boot_timeout=validate_number(params, "boot_timeout", minimum=0),
-        app_timeout=validate_number(params, "app_timeout", minimum=0),
-        wait_time=validate_number(params, "wait_time", minimum=0, allow_zero=True),
         app_mode=validate_choice(params, "app_mode", ("restart", "start", "keep", "stop", "none")),
         emulator_policy=validate_choice(params, "emulator_policy", ("keep_open", "close_after")),
         dry_run=validate_boolean(params, "dry_run"),
-        verbose=validate_boolean(params, "verbose"),
+        verbose=validate_boolean(params, "verbose") or args.verbose,
     )
 
 
 def main() -> int:
-    global APP_NAME, APP_PACKAGE, AVD_NAME, TIMEOUT, ADB_TIMEOUT
-    global BOOT_TIMEOUT, APP_TIMEOUT, WAIT_TIME, DRY_RUN, VERBOSE
+    global APP_NAME, APP_PACKAGE, AVD_NAME, DRY_RUN, VERBOSE
     global ACTIVE_ADB, ACTIVE_SERIAL, ACTIVE_AVD_NAME, ACTIVE_EMULATOR_PROCESS, AVD_STARTED_BY_SCRIPT
     global EMULATOR_POLICY
 
@@ -701,11 +629,6 @@ def main() -> int:
     APP_NAME = args.app_name
     APP_PACKAGE = args.app_package
     AVD_NAME = args.avd_name
-    TIMEOUT = args.timeout
-    ADB_TIMEOUT = args.adb_timeout
-    BOOT_TIMEOUT = args.boot_timeout
-    APP_TIMEOUT = args.app_timeout
-    WAIT_TIME = args.wait_time
     DRY_RUN = args.dry_run
     VERBOSE = args.verbose
     EMULATOR_POLICY = args.emulator_policy
@@ -733,11 +656,6 @@ def main() -> int:
     print(f"  APP_NAME={APP_NAME}")
     print(f"  APP_PACKAGE={APP_PACKAGE}")
     print(f"  AVD_NAME={AVD_NAME or 'da selezionare'}")
-    print(f"  TIMEOUT={TIMEOUT:g} secondi")
-    print(f"  ADB_TIMEOUT={ADB_TIMEOUT:g} secondi")
-    print(f"  BOOT_TIMEOUT={BOOT_TIMEOUT:g} secondi")
-    print(f"  APP_TIMEOUT={APP_TIMEOUT:g} secondi")
-    print(f"  WAIT_TIME={WAIT_TIME:g} secondi")
     print(f"  SERIAL={args.serial or 'automatico'}")
     print(f"  APP_MODE={args.app_mode}")
     print(f"  EMULATOR_POLICY={args.emulator_policy}")
@@ -751,7 +669,6 @@ def main() -> int:
             "result": "DRY_RUN", "app_mode": args.app_mode,
             "app_name": APP_NAME, "app_package": APP_PACKAGE,
             "avd_name": AVD_NAME, "serial": args.serial,
-            "timeouts": {"adb": ADB_TIMEOUT, "boot": BOOT_TIMEOUT, "app": APP_TIMEOUT},
         })
         print("[DRY-RUN] Nessun comando ADB o input UI verrà eseguito.")
         if args.serial:
@@ -770,17 +687,16 @@ def main() -> int:
         return 0
 
     show_step(1, "Avvio server ADB")
-    command([adb, "start-server"], timeout=max(TIMEOUT, 5.0), check=True)
+    command([adb, "start-server"], check=True)
 
     show_step(2, "Verifica server ADB")
     wait_for(
         "server ADB operativo",
         lambda: (
             (lambda result: (result.returncode == 0, result.stdout.strip() or f"exit code {result.returncode}"))(
-                adb_command(adb, "devices", timeout=ADB_TIMEOUT)
+                adb_command(adb, "devices")
             )
         ),
-        timeout=ADB_TIMEOUT,
     )
     print("Server ADB operativo.")
 
@@ -867,7 +783,7 @@ def main() -> int:
         return bool(find_running_avd(adb, AVD_NAME)), f"AVD={AVD_NAME}; dispositivi ADB={device_rows(adb)}"
 
     if not serial:
-        wait_for(f"collegamento ADB dell'AVD {AVD_NAME}", connected, timeout=BOOT_TIMEOUT)
+        wait_for(f"collegamento ADB dell'AVD {AVD_NAME}", connected)
         serial = find_running_avd(adb, AVD_NAME)
         is_emulator = bool(serial)
     ACTIVE_SERIAL = serial
@@ -880,25 +796,25 @@ def main() -> int:
     show_step(6, "Verifica avvio completo emulatore")
 
     def booted() -> tuple[bool, str]:
-        result = adb_command(adb, "shell", "getprop", "sys.boot_completed", serial=serial, timeout=ADB_TIMEOUT)
+        result = adb_command(adb, "shell", "getprop", "sys.boot_completed", serial=serial)
         value = result.stdout.strip()
         return result.returncode == 0 and value == "1", f"sys.boot_completed={value!r}; {result.stdout.strip()}"
 
-    wait_for("completamento dell'avvio Android", booted, timeout=BOOT_TIMEOUT)
+    wait_for("completamento dell'avvio Android", booted)
     print("Android ha completato l'avvio.")
 
     show_step(7, "Conferma emulatore aperto")
 
     def emulator_ready() -> tuple[bool, str]:
-        state = adb_command(adb, "get-state", serial=serial, timeout=ADB_TIMEOUT)
+        state = adb_command(adb, "get-state", serial=serial)
         if not is_emulator:
             ready = state.returncode == 0 and state.stdout.strip() == "device"
             return ready, f"ADB={state.stdout.strip()!r}; tipo=dispositivo fisico"
-        qemu = adb_command(adb, "shell", "getprop", "ro.kernel.qemu", serial=serial, timeout=ADB_TIMEOUT)
+        qemu = adb_command(adb, "shell", "getprop", "ro.kernel.qemu", serial=serial)
         ready = state.returncode == 0 and state.stdout.strip() == "device" and qemu.stdout.strip() == "1"
         return ready, f"ADB={state.stdout.strip()!r}; ro.kernel.qemu={qemu.stdout.strip()!r}"
 
-    wait_for("disponibilità del dispositivo", emulator_ready, timeout=BOOT_TIMEOUT)
+    wait_for("disponibilità del dispositivo", emulator_ready)
     print(f"Dispositivo {serial} confermato ({'AVD' if is_emulator else 'fisico'}).")
 
     app_mode = args.app_mode
@@ -945,14 +861,14 @@ def main() -> int:
         if app_mode != "keep" or not process_running:
             show_step(10, f"Verifica installazione e avvio app: {APP_NAME}")
             installed = adb_command(adb, "shell", "pm", "path", APP_PACKAGE,
-                                    serial=serial, timeout=ADB_TIMEOUT)
+                                    serial=serial)
             if installed.returncode != 0 or "package:" not in installed.stdout:
                 fail(f"Package non installato: {APP_PACKAGE}. Risposta Android: {installed.stdout.strip()}")
             print(f"Package installato: {APP_PACKAGE}.")
             launched = adb_command(
                 adb, "shell", "monkey", "-p", APP_PACKAGE,
                 "-c", "android.intent.category.LAUNCHER", "1",
-                serial=serial, timeout=APP_TIMEOUT,
+                serial=serial,
             )
             if launched.returncode != 0 or "Events injected: 1" not in launched.stdout:
                 fail(f"Avvio di {APP_NAME} non riuscito: {launched.stdout.strip()}")
@@ -967,7 +883,7 @@ def main() -> int:
             print(f"{APP_NAME} è già in primo piano.")
         else:
             wait_for(f"apertura in primo piano di {APP_NAME}",
-                     lambda: app_in_foreground(adb, serial), timeout=APP_TIMEOUT)
+                     lambda: app_in_foreground(adb, serial))
             print(f"{APP_NAME} è in primo piano.")
     else:
         fail(f"Modalità app non riconosciuta: {app_mode}")
@@ -994,7 +910,7 @@ def main() -> int:
         print("SKIP: nessuna chiusura richiesta per questo dispositivo.")
     else:
         show_step(13, "Chiusura emulatore")
-        killed = adb_command(adb, "emu", "kill", serial=serial, timeout=ADB_TIMEOUT)
+        killed = adb_command(adb, "emu", "kill", serial=serial)
         if killed.returncode != 0:
             print(f"Avviso: adb emu kill ha restituito {killed.returncode}: {killed.stdout.strip()}")
 
@@ -1005,7 +921,7 @@ def main() -> int:
             still_present = any(device == serial for device, _ in rows)
             return not still_present, f"serial {serial}; dispositivi ADB={rows}"
 
-        wait_for(f"chiusura dell'emulatore {serial}", emulator_stopped, timeout=BOOT_TIMEOUT)
+        wait_for(f"chiusura dell'emulatore {serial}", emulator_stopped)
         AVD_STARTED_BY_SCRIPT = False
         print(f"Emulatore {AVD_NAME} ({serial}) chiuso.")
 

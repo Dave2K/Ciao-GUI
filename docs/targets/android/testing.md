@@ -26,11 +26,11 @@ python3 scripts/test/test-suite.py --target android --avd-name NOME_AVD
 python3 scripts/test/test-suite.py --target android-tools --avd-name NOME_AVD
 ```
 
-La selezione esplicita evita il menu interattivo. Senza `--avd-name`, la suite propone una scelta tra gli AVD installati. Non crea AVD né installa immagini automaticamente durante i test.
+La selezione esplicita evita il menu interattivo. Senza `--avd-name`, la suite riusa l'unico AVD già pronto; se ne trova più di uno mostra nel terminale la scelta tra quelli attivi. Se nessuno è avviato, seleziona automaticamente l'unico AVD installato oppure chiede quale avviare quando i profili installati sono più di uno. La suite avvia l'AVD selezionato e lo spegne al termine soltanto se era spento all'ingresso. Non crea profili AVD né installa immagini o componenti SDK.
 
 ## Configurazione e report
 
-Profili, package, Activity, timeout e policy di lifecycle sono in `project.json`. Gli identificativi del dispositivo sono parametri per-esecuzione; il seriale ADB viene acquisito a runtime e passato al builder tramite CLI.
+Profili, package, Activity e policy di lifecycle sono in `project.json`; non sono più configurati timeout applicativi. Gli identificativi del dispositivo sono parametri per-esecuzione; il seriale ADB viene acquisito a runtime e passato al builder tramite CLI.
 
 App Test Runner e Android Builder risolvono log, report, Cargo, Gradle, APK e JNI dal layout `execution.build_layout`. I report App Test Runner sono in `build/android/test-reports` con il layout corrente; i report aggregati della suite sono nella directory host `test-reports`.
 
@@ -38,10 +38,12 @@ App Test Runner e Android Builder risolvono log, report, Cargo, Gradle, APK e JN
 
 - La CI usa emulatori x86_64 con la più recente API stabile per cui è disponibile un'immagine Google APIs; non certifica ARM fisico o device OEM.
 - OAuth/Google Drive con credenziali reali resta una verifica separata.
-- Non installare né creare AVD locali come parte automatica dei test. Se la ricognizione non trova un AVD, segnalare BLOCKED e fermarsi.
+- Non creare profili AVD né installare immagini o componenti SDK come parte automatica dei test. Se non risulta installato alcun AVD, segnalare BLOCKED e fermarsi.
 - Non ripetere su Linux test emulator già superati dalla CI sullo stesso commit con copertura equivalente, salvo verifica di una configurazione AVD locale specifica.
 
-**Ultimo aggiornamento:** 2026-12-27 — API Android e toolchain selezionate automaticamente dalle release stabili correnti.
+**Ultimo aggiornamento:** 2026-12-30 — selezione AVD automatica per singolo dispositivo, menu soltanto in presenza di più alternative e ripristino dello stato iniziale. API Android e toolchain selezionate automaticamente dalle release stabili correnti; timeout rimossi da `project.json` e dagli script Android, con attese fino a conferma di esito o stato.
 
 
 La CI Phone/Tablet verifica inoltre che il builder selezioni la NDK stabile più recente installata anche in presenza di un `ANDROID_NDK_ROOT` obsoleto, che il binario Rust dichiari `DT_NEEDED` per `libc++_shared.so` e che l'APK includa il runtime della medesima NDK.
+
+La matrice degli scenari funzionali Native (avvio/smoke, navigazione, Indovinello, To Do/CRUD, persistenza e uscita) costituisce il riferimento applicativo per la corrispondente copertura iOS. Sono condivisi gli scenari e i risultati attesi, non gli strumenti di infrastruttura Android: l'adattamento iOS con automazione nativa, Simulator e iPhone reale è documentato in [Testing iOS](../ios/testing.md).

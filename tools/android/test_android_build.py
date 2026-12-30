@@ -38,8 +38,6 @@ class BuildConfigTests(unittest.TestCase):
         return {
             "profile": "Debug",
             "ui_testing": False,
-            "adb_timeout": 15,
-            "build_timeout": 1800,
             "dry_run": True,
             "verbose": False,
         }
@@ -66,8 +64,6 @@ class BuildConfigTests(unittest.TestCase):
             self.assertEqual(args.profile, "Debug")
             self.assertEqual(args.serial, "emulator-5554")
             self.assertFalse(args.ui_testing)
-            self.assertEqual(args.adb_timeout, 15)
-            self.assertEqual(args.build_timeout, 1800)
             self.assertTrue(args.dry_run)
             self.assertFalse(args.verbose)
 
@@ -98,6 +94,14 @@ class BuildConfigTests(unittest.TestCase):
             path = self.write_params(Path(temp), self.valid_params())
             args = android_build.load_build_params(str(path), serial="emulator-5556")
         self.assertEqual(args.serial, "emulator-5556")
+
+    def test_cli_verbose_overrides_disabled_project_setting(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = self.write_params(Path(temp), self.valid_params())
+            args = android_build.load_build_params(
+                str(path), serial="emulator-5556", verbose=True,
+            )
+        self.assertTrue(args.verbose)
 
     def test_builder_cli_requires_serial(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -140,26 +144,6 @@ class BuildConfigTests(unittest.TestCase):
             with self.assertRaises(android_build.ConfigError):
                 android_build.load_build_params(str(path), script_dir=folder, serial="emulator-5554")
 
-    def test_timeout_must_be_positive(self):
-        with tempfile.TemporaryDirectory() as temp:
-            folder = Path(temp)
-            values = self.valid_params()
-            values["adb_timeout"] = 0
-            path = self.write_params(folder, values)
-            with self.assertRaises(android_build.ConfigError):
-                android_build.load_build_params(str(path), script_dir=folder, serial="emulator-5554")
-
-    def test_non_numeric_timeout_fails(self):
-        with tempfile.TemporaryDirectory() as temp:
-            folder = Path(temp)
-            values = self.valid_params()
-            values["build_timeout"] = "1800"
-            path = self.write_params(folder, values)
-            with self.assertRaises(android_build.ConfigError):
-                android_build.load_build_params(str(path), script_dir=folder, serial="emulator-5554")
-
-
-class AbiTests(unittest.TestCase):
     def test_supported_abis(self):
         expected = {
             "arm64-v8a": "aarch64-linux-android",

@@ -6,7 +6,7 @@ Ogni sistema usa un clone Git locale indipendente. Le tre root locali correnti s
 |---|---|
 | Linux | `/home/davide/My_Workspace/repos/Ciao-GUI` |
 | Windows | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
-| macOS | `/Volumes/My_Workspace/repos/Ciao-GUI` |
+| macOS | `/Users/davide/Desktop/repos/Ciao-GUI` |
 
 Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutti usano il remote `https://github.com/Dave2K/Ciao-GUI.git`. `main` è il branch di integrazione e sincronizzazione ordinaria; le modifiche passano da branch dedicati e Pull Request.
 
@@ -31,7 +31,7 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 7. Integrare la PR soltanto quando tutti i controlli richiesti sono PASS sullo SHA esatto della head corrente.
 8. Dopo il merge, verificare la CI avviata dal push su `main` e sincronizzare i cloni locali.
 
-La sincronizzazione ordinaria continua a usare `main`. **Nei comandi operativi destinati all'utente il branch va sempre selezionato esplicitamente**: invocare `scripts/chk-pull.py --branch main` per la sincronizzazione ordinaria e `--branch NOME` per qualsiasi altro branch. Non affidarsi al branch predefinito dello script o al branch che risulta già selezionato nel clone. La configurazione e il perimetro dei controlli sono descritti in [GitHub Actions e integrazione](github-actions.md).
+La sincronizzazione ordinaria continua a usare `main`. **Nei comandi operativi destinati all'utente il branch va sempre selezionato esplicitamente**: invocare `chk-pull main` per la sincronizzazione ordinaria e `chk-pull NOME` per qualsiasi altro branch. Non affidarsi al branch predefinito dello script o al branch già selezionato nel clone. La configurazione e il perimetro dei controlli sono descritti in [GitHub Actions e integrazione](github-actions.md).
 
 ## Avvio automatico del workspace VS Code
 
@@ -51,31 +51,54 @@ La preparazione delle directory è idempotente e locale al clone. Stato e copert
 
 Dopo il fetch automatico, VS Code può mostrare i commit in ingresso. Per avere i file aggiornati nel clone locale occorre comunque eseguire il pull.
 
+## Comandi diretti Linux
+
+I comandi `chk-pull` e `run-script` sono launcher eseguibili in `tools/bin/` e delegano rispettivamente a `scripts/chk-pull.py` e `scripts/test/run-script.py`. Bash non cerca automaticamente i comandi nella directory corrente: dopo il `cd` alla root, aggiungere `tools/bin/` al `PATH` una sola volta per sessione terminale:
+
+```bash
+cd /home/davide/My_Workspace/repos/Ciao-GUI
+export PATH="$PWD/tools/bin:$PATH"
+```
+
+Nel clone che non ha ancora ricevuto i launcher, per il primo aggiornamento usare lo script di sincronizzazione già presente:
+
+```bash
+cd /home/davide/My_Workspace/repos/Ciao-GUI
+python3 scripts/chk-pull.py --branch NOME-BRANCH
+export PATH="$PWD/tools/bin:$PATH"
+```
+
+Dopo questo allineamento, le sessioni successive possono usare direttamente `chk-pull BRANCH` e `run-script PERCORSO/FILE`.
+
+Da quel terminale i comandi si invocano direttamente, senza `python3`, prefissi di percorso o estensione.
+
 ## Utility check-pull per Linux
 
-L'utility Python è `scripts/chk-pull.py`. La CLI supporta un branch predefinito, ma nei comandi documentati e copiabili va sempre passato esplicitamente `--branch BRANCH`. Per la sincronizzazione ordinaria:
+Il comando operativo è `chk-pull BRANCH`; il launcher `tools/bin/chk-pull` richiama `scripts/chk-pull.py`. Il branch è un argomento posizionale; la forma `--branch BRANCH` resta disponibile per compatibilità. Il comando esegue `clear` all'avvio, verifica il repository e il remote `origin`, controlla la working tree (inclusi i file non tracciati), esegue `git fetch origin` e verifica che `origin/BRANCH` esista. Se il branch remoto non esiste, si arresta con errore senza cambiare branch. Se esiste, seleziona il branch locale oppure crea il tracking locale per quel branch remoto, quindi esegue `git pull --ff-only` e verifica branch, HEAD e working tree. Una working tree sporca o una divergenza che impedisce il fast-forward causano l'arresto.
+
+Esempi:
 
 ```bash
-python3 scripts/chk-pull.py --branch main
+chk-pull main
+chk-pull nome-branch
 ```
 
-Per passare a un altro branch remoto:
-
-```bash
-python3 scripts/chk-pull.py --branch nome-branch
-```
-
-La sequenza è: verifica del repository e del remote `origin`; controllo della working tree (inclusi i file non tracciati); `git fetch origin`; verifica dell'esistenza di `origin/BRANCH`; passaggio al branch locale esistente oppure creazione del branch locale con tracking del remoto; `git pull --ff-only`; verifica finale di branch, HEAD e working tree. Un branch remoto inesistente, una working tree sporca o una divergenza che impedisce il fast-forward causano l'arresto.
+Su terminale interattivo, `chk-pull` pulisce lo schermo all'avvio; dopo una sincronizzazione completata mostra `Premi un tasto per continuare...`, attende un singolo tasto e poi esegue nuovamente `clear`. In esecuzioni non interattive non attende e non pulisce il terminale. In caso di errore non mostra il prompt e non cancella l'output, così la diagnosi resta visibile.
 
 Lo script non esegue stash, reset, clean o cambi branch forzati. Se il branch locale esiste già ma è divergente dal remoto, il pull fast-forward viene rifiutato senza riscrivere la storia. Il precedente collaudo Bash è una baseline storica e non certifica la nuova implementazione Python, che sarà verificata nel giro di test successivo.
+
+## Pause tra le verifiche locali
+
+Per la sincronizzazione usare `chk-pull BRANCH`: il comando pulisce il terminale all'avvio e, dopo pull e verifiche riusciti, attende un tasto e pulisce di nuovo. Per il test di un singolo file usare `run-script PERCORSO/FILE`: il comando pulisce il terminale, esegue la modalità predefinita, attende un tasto dopo un esito positivo, pulisce lo schermo e avvia `--verbose`. Se la modalità predefinita fallisce, la modalità verbose non parte e l'output resta visibile. Non aggiungere pause o `clear` manuali attorno a questi comandi.
 
 ## Procedura di avvio Linux
 
 Per una sessione ordinaria, dalla shell:
 
 ```bash
-clear
-cd /home/davide/My_Workspace/repos/Ciao-GUI && python3 scripts/chk-pull.py --branch main
+cd /home/davide/My_Workspace/repos/Ciao-GUI
+export PATH="$PWD/tools/bin:$PATH"
+chk-pull main
 ```
 
 La procedura termina dopo la sincronizzazione e le verifiche eseguite da `chk-pull.py`: non apre VS Code e non avvia l'applicazione. L'apertura del workspace VS Code è un'operazione separata.
@@ -111,3 +134,5 @@ Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermars
 - **2026-12-27:** introdotto il flusso branch dedicato → Pull Request → GitHub Actions PASS → merge; `main` resta il branch di sincronizzazione ordinaria.
 - **2026-12-28:** i comandi operativi documentati selezionano sempre esplicitamente il branch con `--branch` (`--branch main` per la sincronizzazione ordinaria); allineato anche l'esempio per gli altri branch.
 - **2026-12-28:** definite verifiche locali progressive e prosecuzione delle attività indipendenti durante la CI remota.
+- **2026-12-29:** aggiornato il percorso canonico del clone macOS a `/Users/davide/Desktop/repos/Ciao-GUI`, in base al percorso corrente usato e confermato nel workspace locale.
+- **2026-12-30:** aggiunti `tools/bin/chk-pull` e `tools/bin/run-script`; entrambi puliscono il terminale all'avvio. `chk-pull` rifiuta i branch remoti inesistenti e attende un tasto dopo il pull riuscito; `run-script` esegue default, pausa/pulizia e verbose.

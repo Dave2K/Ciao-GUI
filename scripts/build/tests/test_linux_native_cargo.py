@@ -20,7 +20,7 @@ SPEC.loader.exec_module(helper)
 class LinuxNativeCargoTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name) / "Ciao-GUI"
+        self.root = Path(self.temp.name).resolve() / "Ciao-GUI"
         (self.root / "scripts/build").mkdir(parents=True)
         self.script = self.root / "scripts/build/linux-native-cargo.py"
         project = {

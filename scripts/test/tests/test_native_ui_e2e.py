@@ -123,15 +123,58 @@ class AndroidRestartTests(unittest.TestCase):
             path = Path(directory) / "project-test.json"
             path.write_text(json.dumps(project), encoding="utf-8")
             MODULE.configure_runtime(str(path))
-        self.assertEqual(
-            MODULE.desktop_cargo_target(),
-            MODULE.ROOT / "build/custom-host/native/cargo",
-        )
-        self.assertEqual(
-            MODULE.desktop_report_directory(),
-            MODULE.ROOT / "build/custom-host/test-reports",
-        )
+        with mock.patch.object(MODULE.sys, "platform", "linux"):
+            self.assertEqual(
+                MODULE.desktop_cargo_target(),
+                MODULE.ROOT / "build/custom-host/native/cargo",
+            )
+            self.assertEqual(
+                MODULE.desktop_report_directory(),
+                MODULE.ROOT / "build/custom-host/test-reports",
+            )
 
+    def test_macos_desktop_paths_use_the_macos_build_layout(self):
+        project = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
+        entry = next(
+            item for item in project["execution"]["build_layout"]
+            if item["host"] == "host.macos" and item["target"] == "target.native-macos-desktop"
+        )
+        entry["directories"] = [
+            value.replace("macos/", "custom-macos/")
+            for value in entry["directories"]
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "project-test.json"
+            path.write_text(json.dumps(project), encoding="utf-8")
+            MODULE.configure_runtime(str(path))
+        with mock.patch.object(MODULE.sys, "platform", "darwin"):
+            self.assertEqual(
+                MODULE.desktop_cargo_target(),
+                MODULE.ROOT / "build/custom-macos/native/cargo",
+            )
+            self.assertEqual(
+                MODULE.desktop_report_directory(),
+                MODULE.ROOT / "build/custom-macos/test-reports",
+            )
+
+    def test_desktop_runtime_environment_only_overrides_xdg_on_linux(self):
+        data = Path("/tmp/ciao-gui-e2e")
+        original = {
+            "PATH": "/usr/bin",
+            "XDG_DATA_HOME": "/home/test/.local/share",
+            "XDG_CONFIG_HOME": "/home/test/.config",
+            "XDG_CACHE_HOME": "/home/test/.cache",
+        }
+        macos = MODULE.desktop_runtime_environment(data, original, "darwin")
+        self.assertEqual(macos["XDG_DATA_HOME"], original["XDG_DATA_HOME"])
+        self.assertEqual(macos["XDG_CONFIG_HOME"], original["XDG_CONFIG_HOME"])
+        self.assertEqual(macos["XDG_CACHE_HOME"], original["XDG_CACHE_HOME"])
+        self.assertEqual(macos["CIAO_GUI_TEST_DATA_DIR"], str(data / "todo-data"))
+
+        linux = MODULE.desktop_runtime_environment(data, original, "linux")
+        self.assertEqual(linux["XDG_DATA_HOME"], str(data / "data"))
+        self.assertEqual(linux["XDG_CONFIG_HOME"], str(data / "config"))
+        self.assertEqual(linux["XDG_CACHE_HOME"], str(data / "cache"))
 
 class TodoListHandleTests(unittest.TestCase):
     def test_mobile_rows_list_identifier_is_supported(self):

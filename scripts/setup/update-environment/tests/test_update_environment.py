@@ -56,8 +56,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
     def test_shared_project_settings_do_not_pin_toolchain_releases(self):
         project = MODULE.load_project_config(MODULE.ROOT)
         MODULE.apply_shared_settings(project)
-        self.assertEqual(len(MODULE.EXTENSIONS), 5)
+        self.assertEqual(MODULE.EXTENSIONS, MODULE.load_vscode_extensions(MODULE.ROOT))
         shared = project["execution"]["environment"]["shared"]
+        self.assertNotIn("vscode_extensions", shared)
         self.assertEqual(shared["android_min_sdk"], "26")
         self.assertNotIn("android_ndk_version", shared)
         self.assertNotIn("android_platform", shared)
@@ -70,6 +71,12 @@ class UpdateEnvironmentTests(unittest.TestCase):
             root = Path(temporary) / "Ciao-GUI"
             root.mkdir()
             (root / ".git").mkdir()
+            vscode_dir = root / ".vscode"
+            vscode_dir.mkdir()
+            (vscode_dir / "extensions.json").write_text(
+                json.dumps({"recommendations": ["publisher.test"]}),
+                encoding="utf-8",
+            )
             project = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
             alternate = root / "project-test.json"
             alternate.write_text(json.dumps(project), encoding="utf-8")
@@ -226,7 +233,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         self.assertIn("Piattaforma: linux", output)
         self.assertIn("Target: desktop, web, android", output)
         expected_packages = [
-            "build-essential", "pkg-config", "git", "curl", "python3", "python3-venv",
+            "build-essential", "pkg-config", "git", "curl", "python3", "python3-pip",
             "libx11-xcb-dev", "xinput", "libxcursor-dev", "libxkbcommon-x11-dev",
             "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev",
             "default-jdk", "unzip",
@@ -247,7 +254,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             strict=True,
             selected_targets={"desktop"},
             apt_packages=[
-                "build-essential", "pkg-config", "git", "curl", "python3", "python3-venv",
+                "build-essential", "pkg-config", "git", "curl", "python3", "python3-pip",
                 "libx11-xcb-dev", "xinput", "libxcursor-dev", "libxkbcommon-x11-dev",
                 "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev",
             ],
@@ -294,7 +301,10 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def test_diagnostics_respect_nested_enabled_flags(self):
         selected = [
-            ("common", "components", {"rust": {"enabled": False}}),
+            ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
+            ("common", "components", {"rust": {
+                "enabled": False, "toolchain": "stable", "items": ["rustfmt", "clippy"],
+            }}),
             ("common", "vscode", {}),
             ("web", "cargo", {"trunk": {"enabled": False}}),
             ("web", "python", {"playwright": {"enabled": False}}),
@@ -319,6 +329,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             check_android_sdk=False,
             check_gradle=True,
             gradle_module={},
+            jdk_minimum_major=None,
         )
         rust.assert_called_once_with(
             strict=True,
@@ -326,9 +337,201 @@ class UpdateEnvironmentTests(unittest.TestCase):
             check_trunk=False,
             check_vscode=True,
             rust_targets=[],
+            rust_toolchain="stable",
+            rust_components=("rustfmt", "clippy"),
             trunk_minimum_version=None,
         )
         playwright.assert_not_called()
+
+    def test_rustup_toolchain_matches_configured_channel_exactly(self):
+        self.assertTrue(MODULE.rustup_toolchain_matches(
+            "stable-x86_64-unknown-linux-gnu (default)", "stable"
+        ))
+        self.assertTrue(MODULE.rustup_toolchain_matches(
+            "beta-x86_64-unknown-linux-gnu", "beta"
+        ))
+        self.assertFalse(MODULE.rustup_toolchain_matches(
+            "unstable-x86_64-unknown-linux-gnu", "stable"
+        ))
+        self.assertFalse(MODULE.rustup_toolchain_matches(
+            "stable-x86_64-unknown-linux-gnu", "beta"
+        ))
+
+    def test_check_environment_passes_configured_rust_channel_components_and_targets(self):
+        selected = [
+            ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
+            ("common", "components", {"rust": {
+                "enabled": True,
+                "toolchain": "beta",
+                "update": {"command": "rustup update beta"},
+                "items": ["rustfmt", "clippy"],
+            }}),
+            ("web", "rust", {"targets": ["wasm32-unknown-unknown"]}),
+        ]
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_python", return_value=(3, 12, 0)), \
+             patch.object(MODULE, "check_linux", return_value=True), \
+             patch.object(MODULE, "check_rust", return_value=True) as rust:
+            result = MODULE.check_environment(
+                strict=True,
+                selected_targets={"web"},
+                apt_packages=[],
+                selected_modules=selected,
+            )
+        self.assertTrue(result)
+        rust.assert_called_once_with(
+            strict=True,
+            check_components=True,
+            check_trunk=False,
+            check_vscode=False,
+            rust_targets=["wasm32-unknown-unknown"],
+            rust_toolchain="beta",
+            rust_components=("rustfmt", "clippy"),
+            trunk_minimum_version=None,
+        )
+
+    def test_check_rust_uses_configured_toolchain_for_components_and_targets(self):
+        calls = []
+
+        def fake_command(arguments, **kwargs):
+            arguments = list(arguments)
+            calls.append(arguments)
+            if arguments == ["rustup", "show", "active-toolchain"]:
+                return subprocess.CompletedProcess(arguments, 0, "beta-x86_64-unknown-linux-gnu (default)", "")
+            if arguments[:3] == ["rustup", "component", "list"]:
+                return subprocess.CompletedProcess(arguments, 0, "rustfmt-x86_64-unknown-linux-gnu\nclippy-x86_64-unknown-linux-gnu\n", "")
+            if arguments[:3] == ["rustup", "target", "list"]:
+                return subprocess.CompletedProcess(arguments, 0, "wasm32-unknown-unknown\n", "")
+            if arguments == ["rustc", "+beta", "--version"]:
+                return subprocess.CompletedProcess(arguments, 0, "rustc 1.101.0", "")
+            if arguments == ["cargo", "+beta", "--version"]:
+                return subprocess.CompletedProcess(arguments, 0, "cargo 1.101.0", "")
+            if arguments == ["cargo", "+beta", "metadata", "--locked", "--no-deps", "--format-version", "1"]:
+                return subprocess.CompletedProcess(arguments, 0, "{}", "")
+            return subprocess.CompletedProcess(arguments, 0, "", "")
+
+        with patch.object(MODULE, "has", return_value=True), \
+             patch.object(MODULE, "command", side_effect=fake_command):
+            result = MODULE.check_rust(
+                strict=True,
+                check_components=True,
+                check_trunk=False,
+                check_vscode=False,
+                rust_targets=["wasm32-unknown-unknown"],
+                rust_toolchain="beta",
+                rust_components=("rustfmt", "clippy"),
+            )
+        self.assertTrue(result)
+        self.assertIn(
+            ["rustup", "component", "list", "--toolchain", "beta", "--installed"],
+            calls,
+        )
+        self.assertIn(["rustc", "+beta", "--version"], calls)
+        self.assertIn(["cargo", "+beta", "--version"], calls)
+        self.assertIn(
+            ["cargo", "+beta", "metadata", "--locked", "--no-deps", "--format-version", "1"],
+            calls,
+        )
+        self.assertIn(
+            ["rustup", "target", "list", "--toolchain", "beta", "--installed"],
+            calls,
+        )
+
+    def test_check_python_uses_the_configured_minimum(self):
+        with patch.object(MODULE.sys, "version_info", (3, 12, 4)):
+            self.assertEqual(MODULE.check_python("3.11.0"), (3, 12, 4))
+            self.assertIsNone(MODULE.check_python("3.13.0"))
+
+    def test_check_python_rejects_an_invalid_minimum(self):
+        for value in ("", "3", "3.x", "3.11.0-beta"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(MODULE.ConfigError, "minimum_version"):
+                    MODULE.check_python(value)
+
+    def test_check_environment_reads_python_minimum_from_common_executables(self):
+        selected = [
+            ("common", "executables", {"python": {"minimum_version": "3.12.0"}}),
+        ]
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_python", return_value=(3, 12, 0)) as python, \
+             patch.object(MODULE, "check_linux", return_value=True), \
+             patch.object(MODULE, "check_rust", return_value=True):
+            result = MODULE.check_environment(
+                strict=True,
+                selected_targets={"desktop"},
+                apt_packages=[],
+                selected_modules=selected,
+            )
+        self.assertTrue(result)
+        python.assert_called_once_with("3.12.0")
+
+    def test_check_environment_rejects_a_missing_python_minimum(self):
+        selected = [("common", "executables", {"python": {}})]
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_python") as python:
+            with self.assertRaisesRegex(MODULE.ConfigError, "minimum_version"):
+                MODULE.check_environment(
+                    strict=True,
+                    selected_targets={"desktop"},
+                    apt_packages=[],
+                    selected_modules=selected,
+                )
+        python.assert_not_called()
+
+    def test_cargo_minimum_rust_version_reports_missing_tomllib(self):
+        with patch.object(MODULE, "tomllib", None):
+            with self.assertRaisesRegex(MODULE.ConfigError, "tomllib"):
+                MODULE.cargo_minimum_rust_version()
+
+    def test_jdk_versions_compatible_uses_the_declared_minimum(self):
+        self.assertTrue(MODULE.jdk_versions_compatible(21, 21, 17))
+        self.assertFalse(MODULE.jdk_versions_compatible(17, 17, 21))
+        self.assertFalse(MODULE.jdk_versions_compatible(21, 17, 17))
+
+    def test_android_sdk_jdk_minimum_is_read_from_project_config(self):
+        selected = [
+            ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
+            ("android", "sdk", {"jdk": {"minimum_major_version": 21}}),
+        ]
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_python", return_value=(3, 11, 0)), \
+             patch.object(MODULE, "check_linux", return_value=True) as linux, \
+             patch.object(MODULE, "check_rust", return_value=True):
+            result = MODULE.check_environment(
+                strict=True,
+                selected_targets={"android"},
+                apt_packages=[],
+                selected_modules=selected,
+            )
+        self.assertTrue(result)
+        linux.assert_called_once_with(
+            strict=True,
+            selected_targets={"android"},
+            apt_packages=[],
+            check_android_sdk=True,
+            check_gradle=False,
+            gradle_module=None,
+            jdk_minimum_major=21,
+        )
+
+    def test_android_sdk_requires_a_positive_integer_jdk_minimum(self):
+        for value in (None, True, 0, "17"):
+            with self.subTest(value=value):
+                selected = [
+                    ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
+                    ("android", "sdk", {"jdk": {"minimum_major_version": value}}),
+                ]
+                with patch.object(MODULE.platform, "system", return_value="Linux"), \
+                     patch.object(MODULE, "check_python", return_value=(3, 11, 0)), \
+                     patch.object(MODULE, "check_linux") as linux:
+                    with self.assertRaisesRegex(MODULE.ConfigError, "minimum_major_version"):
+                        MODULE.check_environment(
+                            strict=True,
+                            selected_targets={"android"},
+                            apt_packages=[],
+                            selected_modules=selected,
+                        )
+                linux.assert_not_called()
 
     def test_gradle_paths_honor_custom_install_and_archive_directories(self):
         project = MODULE.load_project_config(MODULE.ROOT)
@@ -356,27 +559,113 @@ class UpdateEnvironmentTests(unittest.TestCase):
             MODULE.update_trunk({"install": {"command": "cargo +stable install --locked trunk"}})
         run.assert_called_once_with(["cargo", "+stable", "install", "--locked", "trunk"], capture=False)
 
-    def test_playwright_update_uses_configured_virtualenv_packages_and_browsers(self):
-        config = {
+    def _playwright_config(self):
+        return {
             "python_minimum": "3.11",
-            "virtualenv": "build/custom-playwright-env",
-            "packages": ["playwright", "pytest"],
-            "browsers": ["chromium", "firefox"],
+            "packages": ["playwright"],
+            "browsers": ["chromium"],
+            "install_commands": [
+                "python3 -m pip install --user --break-system-packages --upgrade playwright",
+                "python3 -m playwright install --with-deps chromium",
+            ],
         }
-        with patch.object(MODULE, "command") as run, patch.object(MODULE, "check_playwright", return_value=True):
-            MODULE.update_playwright(config)
-        calls = [item.args[0] for item in run.call_args_list]
-        python = MODULE.ROOT / "build/custom-playwright-env/bin/python"
-        self.assertIn([MODULE.sys.executable, "-m", "venv", str(MODULE.ROOT / "build/custom-playwright-env")], calls)
-        self.assertIn([python, "-m", "pip", "install", "--upgrade", "playwright", "pytest"], calls)
-        self.assertIn(["sudo", str(python), "-m", "playwright", "install-deps", "chromium", "firefox"], calls)
+
+    def test_playwright_pip_inventory_separates_stderr_from_json(self):
+        python = Path("/usr/bin/python3")
+        installed_json = '[{"name":"pip","version":"26.1"},{"name":"playwright","version":"1"}]'
+        outdated_json = '[{"name":"playwright","version":"1","latest_version":"2"}]'
+        outputs = [
+            subprocess.CompletedProcess([], 0, installed_json, "WARNING: pip diagnostic"),
+            subprocess.CompletedProcess([], 0, outdated_json, "[notice] pip update available"),
+        ]
+        with patch.object(MODULE, "command", side_effect=outputs) as run:
+            installed, outdated = MODULE._playwright_pip_inventory(python)
+        self.assertEqual(installed, {"pip", "playwright"})
+        self.assertEqual(outdated, {"playwright"})
+        self.assertEqual(run.call_count, 2)
+        self.assertTrue(all(call.kwargs.get("capture_stderr") is True for call in run.call_args_list))
+
+    def test_playwright_reuses_global_python_without_reinstalling(self):
+        outputs = [
+            subprocess.CompletedProcess([], 0, '[{"name":"pip","version":"25"},{"name":"playwright","version":"1"}]'),
+            subprocess.CompletedProcess([], 0, "[]"),
+            subprocess.CompletedProcess([], 0, '[{"name":"pip","version":"25"},{"name":"playwright","version":"1"}]'),
+            subprocess.CompletedProcess([], 0, "[]"),
+        ]
+        with patch.object(MODULE.sys, "executable", "/usr/bin/python3"), \
+             patch.object(MODULE, "command", side_effect=outputs) as run, \
+             patch.object(MODULE, "check_playwright", return_value=True) as check:
+            MODULE.update_playwright(self._playwright_config())
+        self.assertEqual(run.call_count, 4)
+        self.assertEqual(
+            {str(call.args[0][0]) for call in run.call_args_list},
+            {"/usr/bin/python3"},
+        )
+        self.assertFalse(any("venv" in str(call.args[0]) for call in run.call_args_list))
+        check.assert_called_once_with(self._playwright_config())
+
+    def test_playwright_updates_only_outdated_package_with_global_pip(self):
+        calls = []
+
+        def runner(args, **kwargs):
+            calls.append(args)
+            if "--outdated" in args:
+                return subprocess.CompletedProcess(args, 0, '[{"name":"playwright","version":"1","latest_version":"2"}]')
+            if args[-1] == "--format=json":
+                return subprocess.CompletedProcess(args, 0, '[{"name":"pip","version":"25"},{"name":"playwright","version":"1"}]')
+            return subprocess.CompletedProcess(args, 0, "")
+
+        with patch.object(MODULE.sys, "executable", "/usr/bin/python3"), \
+             patch.object(MODULE, "command", side_effect=runner), \
+             patch.object(MODULE, "check_playwright", return_value=True):
+            MODULE.update_playwright(self._playwright_config())
+
+        self.assertIn([
+            "/usr/bin/python3", "-m", "pip", "install",
+            "--user", "--break-system-packages", "--upgrade", "playwright",
+        ], calls)
+
+    def test_playwright_installs_missing_package_and_browser_with_global_python(self):
+        calls = []
+        inventory_count = 0
+
+        def runner(args, **kwargs):
+            nonlocal inventory_count
+            calls.append(args)
+            if "--outdated" in args:
+                return subprocess.CompletedProcess(args, 0, "[]")
+            if args[-1] == "--format=json":
+                inventory_count += 1
+                installed = "[]" if inventory_count == 1 else (
+                    '[{"name":"pip","version":"25"},{"name":"playwright","version":"1"}]'
+                )
+                return subprocess.CompletedProcess(args, 0, installed)
+            return subprocess.CompletedProcess(args, 0, "")
+
+        with patch.object(MODULE.sys, "executable", "/usr/bin/python3"), \
+             patch.object(MODULE, "command", side_effect=runner), \
+             patch.object(MODULE, "check_playwright", side_effect=[False, True]):
+            MODULE.update_playwright(self._playwright_config())
+
+        self.assertIn([
+            "/usr/bin/python3", "-m", "pip", "install",
+            "--user", "--break-system-packages", "--upgrade", "playwright",
+        ], calls)
+        self.assertIn([
+            "/usr/bin/python3", "-m", "playwright", "install",
+            "--with-deps", "chromium",
+        ], calls)
+        self.assertFalse(any("venv" in call for call in calls))
 
     def test_diagnostics_use_configured_trunk_playwright_and_gradle(self):
         playwright_config = {
-            "enabled": True, "virtualenv": "build/custom-web-env",
-            "packages": ["playwright"], "browsers": ["firefox"],
+            "enabled": True,
+            "python_minimum": "3.11",
+            "packages": ["playwright"],
+            "browsers": ["firefox"],
         }
         selected = [
+            ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
             ("web", "cargo", {"trunk": {"enabled": True, "minimum_version": "0.23.0"}}),
             ("web", "python", {"playwright": playwright_config}),
         ]
@@ -392,29 +681,102 @@ class UpdateEnvironmentTests(unittest.TestCase):
         linux.assert_called_once_with(
             strict=True, selected_targets={"web"}, apt_packages=[],
             check_android_sdk=False, check_gradle=False, gradle_module=None,
+            jdk_minimum_major=None,
         )
         rust.assert_called_once_with(
             strict=True, check_components=False, check_trunk=True, check_vscode=False,
-            rust_targets=[], trunk_minimum_version="0.23.0",
+            rust_targets=[], rust_toolchain=None, rust_components=(),
+            trunk_minimum_version="0.23.0",
         )
         playwright.assert_called_once_with(playwright_config)
 
 
-    def test_configured_project_path_requires_a_value_and_rejects_escape(self):
-        with self.assertRaises(MODULE.ConfigError):
-            MODULE.configured_project_path(None, "playwright.virtualenv")
-        with self.assertRaises(MODULE.ConfigError):
-            MODULE.configured_project_path("../outside", "playwright.virtualenv")
+    def test_command_suppresses_captured_output_in_verbose_mode_when_requested(self):
+        stdout = __import__("io").StringIO()
+        stderr = __import__("io").StringIO()
+        completed = subprocess.CompletedProcess(
+            ["sample-tool"], 0, "machine-output\n", "captured-diagnostic\n"
+        )
+        with patch.object(MODULE, "VERBOSE", True), \
+             patch.object(MODULE, "SILENT", False), \
+             patch.object(MODULE.subprocess, "run", return_value=completed), \
+             contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            result = MODULE.command(
+                ["sample-tool"], capture_stderr=True, display_captured_output=False
+            )
+        self.assertEqual(result.stdout, "machine-output\n")
+        self.assertEqual(result.stderr, "captured-diagnostic\n")
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertEqual(stderr.getvalue(), "")
 
-    def test_check_playwright_requires_configured_virtualenv(self):
-        with self.assertRaises(MODULE.ConfigError):
-            MODULE.check_playwright({"packages": ["playwright"], "browsers": ["chromium"]})
+    def test_check_linux_uses_noninteractive_sudo_without_unprivileged_attempt(self):
+        def available(name):
+            return name in {"apt-get", "sudo"}
 
-    def test_update_playwright_requires_configured_package_and_browser_lists(self):
-        with self.assertRaises(MODULE.ConfigError):
+        with patch.object(MODULE, "has", side_effect=available), \
+             patch.object(MODULE.os, "geteuid", return_value=1000), \
+             patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 0, "", "")) as run:
+            result = MODULE.check_linux(
+                strict=True,
+                selected_targets=set(),
+                apt_packages=[],
+                check_android_sdk=False,
+                check_gradle=False,
+            )
+        self.assertTrue(result)
+        run.assert_called_once_with(["sudo", "-n", "apt-get", "check"], check=False)
+
+    def test_check_playwright_requires_package_configuration(self):
+        with self.assertRaisesRegex(MODULE.ConfigError, "packages"):
+            MODULE.check_playwright({"python_minimum": "3.11", "browsers": ["chromium"]})
+
+
+    def test_check_playwright_is_blocked_when_global_python_has_no_pip(self):
+        with patch.object(
+            MODULE, "command",
+            return_value=subprocess.CompletedProcess([], 1, "", "No module named pip"),
+        ) as run:
+            result = MODULE.check_playwright(self._playwright_config())
+        self.assertIsNone(result)
+        self.assertEqual(
+            run.call_args.args[0],
+            [Path(MODULE.sys.executable), "-m", "pip", "--version"],
+        )
+        self.assertFalse(run.call_args.kwargs["display_captured_output"])
+
+    def test_check_environment_records_playwright_as_blocked_without_pip(self):
+        selected = [
+            ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
+            ("web", "python", {"playwright": {
+                "enabled": True,
+                "python_minimum": "3.11",
+                "packages": ["playwright"],
+                "browsers": ["chromium"],
+            }}),
+        ]
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_python", return_value=(3, 14, 8)), \
+             patch.object(MODULE, "check_linux", return_value=True), \
+             patch.object(MODULE, "check_rust", return_value=True), \
+             patch.object(MODULE, "check_playwright", return_value=None):
+            result = MODULE.check_environment(
+                strict=True,
+                selected_targets={"web"},
+                apt_packages=[],
+                selected_modules=selected,
+            )
+        self.assertFalse(result)
+        playwright = next(
+            item for item in MODULE.LAST_CHECK_RESULTS
+            if item["name"] == "Playwright e Chromium"
+        )
+        self.assertEqual(playwright["status"], "BLOCKED")
+        self.assertIn("pip non disponibile", playwright["detail"])
+
+    def test_update_playwright_requires_package_and_browser_lists(self):
+        with self.assertRaisesRegex(MODULE.ConfigError, "browsers"):
             MODULE.update_playwright({
                 "python_minimum": "3.11",
-                "virtualenv": "build/custom-playwright-env",
                 "packages": ["playwright"],
             })
 
@@ -438,13 +800,53 @@ class UpdateEnvironmentTests(unittest.TestCase):
         self.assertEqual(MODULE.version_tuple("rustc 1.95.0 (abc)"), (1, 95, 0, 0))
         self.assertIsNone(MODULE.version_tuple("version unknown"))
 
-    def test_apt_install_usa_sudo_e_non_shell(self):
+    def test_apt_install_usa_comando_configurato_e_pacchetti_selezionati(self):
         with patch.object(MODULE, "require"), patch.object(MODULE, "command") as run:
-            MODULE.apt_install(["pkg-a", "pkg-b"])
+            MODULE.apt_install(
+                ["pkg-a", "pkg-b"], update_command=("sudo", "apt-get", "update")
+            )
         self.assertEqual(run.call_args_list, [
             call(["sudo", "apt-get", "update"], capture=False),
             call(["sudo", "apt-get", "install", "-y", "--no-install-recommends", "pkg-a", "pkg-b"], capture=False),
         ])
+
+    def test_update_vscode_package_non_ripete_refresh_gia_eseguito(self):
+        outputs = [
+            subprocess.CompletedProcess([], 0, "installed"),
+            subprocess.CompletedProcess([], 0, ""),
+        ]
+        with patch.object(MODULE, "require"), patch.object(MODULE, "command", side_effect=outputs) as run:
+            MODULE.update_vscode_package({
+                "install": {"commands": ["sudo apt-get install -y code"]},
+                "update": {"commands": ["sudo apt-get install --only-upgrade -y code"]},
+            }, repository_ready=True,
+               apt_update_command=("sudo", "apt-get", "update"),
+               refresh_indexes=False)
+        self.assertEqual(run.call_args_list, [
+            call(["dpkg-query", "-W", "-f=${db:Status-Status}", "code"], check=False),
+            call(["sudo", "apt-get", "install", "--only-upgrade", "-y", "code"], capture=False),
+        ])
+
+    def test_configured_apt_update_command_rifiuta_azioni_diverse_da_update(self):
+        self.assertEqual(
+            MODULE.configured_apt_update_command({"update_command": "sudo apt-get update"}),
+            ("sudo", "apt-get", "update"),
+        )
+        for value in ("", "apt-get update", "sudo apt update", "sudo apt-get upgrade"):
+            with self.subTest(value=value), self.assertRaises(MODULE.ConfigError):
+                MODULE.configured_apt_update_command({"update_command": value})
+
+    def test_common_apt_richiede_update_command_in_project_json(self):
+        config = self.example_config()
+        del config["platform"]["linux"]["targets"]["common"]["modules"]["apt"]["update_command"]
+        with self.assertRaisesRegex(MODULE.ConfigError, "common.modules.apt.update_command"):
+            MODULE.validate_config(config)
+
+    def test_vscode_config_non_accetta_upgrade_generale_apt(self):
+        with self.assertRaisesRegex(MODULE.ConfigError, "non dichiara alcun pacchetto apt-get install"):
+            MODULE.configured_apt_install_packages(
+                {"commands": ["sudo apt-get upgrade -y"]}, "vscode.update"
+            )
 
     def test_ensure_vscode_repository_configura_chiave_e_sorgente_ufficiali(self):
         response = MagicMock()
@@ -473,6 +875,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "uri": "https://packages.microsoft.com/repos/code",
                 "suite": "stable",
                 "component": "main",
+                "gpg_package": "gpg",
             })
 
         download.assert_called_once_with("https://packages.microsoft.com/keys/microsoft.asc", timeout=30)
@@ -480,6 +883,51 @@ class UpdateEnvironmentTests(unittest.TestCase):
         self.assertIn("Architectures: amd64", source_text["value"])
         self.assertIn("Signed-By: " + str(Path(temporary) / "microsoft.gpg"), source_text["value"])
         self.assertTrue(any(item.args[0][0] == "gpg" for item in run.call_args_list))
+
+    def test_ensure_vscode_repository_installs_configured_gpg_package_when_missing(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----\nkey\n"
+
+        def fake_command(args, **kwargs):
+            if args[0] == "dpkg":
+                return subprocess.CompletedProcess(args, 0, "amd64")
+            if args[0] == "gpg":
+                output = Path(args[args.index("--output") + 1])
+                output.write_bytes(b"dearmored-key")
+            return subprocess.CompletedProcess(args, 0, "")
+
+        with tempfile.TemporaryDirectory() as temporary, \
+             patch.object(MODULE, "require"), \
+             patch.object(MODULE, "has", return_value=False), \
+             patch.object(MODULE, "apt_install") as install_package, \
+             patch.object(MODULE.urllib.request, "urlopen", return_value=response), \
+             patch.object(MODULE, "command", side_effect=fake_command):
+            MODULE.ensure_vscode_repository({
+                "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+                "keyring": str(Path(temporary) / "microsoft.gpg"),
+                "sources_file": str(Path(temporary) / "vscode.sources"),
+                "uri": "https://packages.microsoft.com/repos/code",
+                "suite": "stable",
+                "component": "main",
+                "gpg_package": "declared-gpg-package",
+            }, apt_update_command=("sudo", "apt-get", "update"))
+
+        install_package.assert_called_once_with(
+            ["declared-gpg-package"], update_command=("sudo", "apt-get", "update")
+        )
+
+    def test_ensure_vscode_repository_requires_declared_gpg_package(self):
+        with patch.object(MODULE, "require"), patch.object(MODULE, "command") as run:
+            with self.assertRaisesRegex(MODULE.ConfigError, "gpg_package"):
+                MODULE.ensure_vscode_repository({
+                    "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+                    "keyring": "/tmp/microsoft.gpg",
+                    "sources_file": "/tmp/vscode.sources",
+                    "uri": "https://packages.microsoft.com/repos/code",
+                    "suite": "stable",
+                    "component": "main",
+                })
+        run.assert_not_called()
 
     def test_ensure_vscode_repository_migra_la_vecchia_sorgente_duplicata(self):
         response = MagicMock()
@@ -520,6 +968,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "uri": "https://packages.microsoft.com/repos/code",
                 "suite": "stable",
                 "component": "main",
+                "gpg_package": "gpg",
             })
 
         download.assert_called_once_with("https://packages.microsoft.com/keys/microsoft.asc", timeout=30)
@@ -542,19 +991,27 @@ class UpdateEnvironmentTests(unittest.TestCase):
     def test_apply_selected_migra_vscode_prima_di_apt_update(self):
         events = []
         selected = [
-            ("common", "apt", {"packages": ["curl"]}),
+            ("common", "apt", {"packages": ["curl"], "update_command": "sudo apt-get update"}),
             ("common", "executables", {
                 "rust": {"enabled": False},
                 "vscode": {"enabled": True, "repository": {"uri": "https://packages.microsoft.com/repos/code"}},
             }),
         ]
-        with patch.object(MODULE, "ensure_vscode_repository", side_effect=lambda repository: events.append("repository")), \
-             patch.object(MODULE, "apt_install", side_effect=lambda packages: events.append("apt")), \
+        with patch.object(MODULE, "ensure_vscode_repository", side_effect=lambda repository, **kwargs: events.append(("repository", kwargs))), \
+             patch.object(MODULE, "apt_install", side_effect=lambda packages, **kwargs: events.append(("apt", kwargs))), \
              patch.object(MODULE, "update_vscode_package", side_effect=lambda *args, **kwargs: events.append(("package", kwargs))), \
              patch.object(MODULE, "section"):
             MODULE.apply_selected(selected)
         self.assertEqual(events, [
-            "repository", "apt", ("package", {"repository_ready": True}),
+            ("repository", {"apt_update_command": ("sudo", "apt-get", "update")}),
+            ("apt", {
+                "update_command": ("sudo", "apt-get", "update"),
+            }),
+            ("package", {
+                "repository_ready": True,
+                "apt_update_command": ("sudo", "apt-get", "update"),
+                "refresh_indexes": False,
+            }),
         ])
 
     def test_update_vscode_package_aggiorna_pacchetto_installato(self):
@@ -570,12 +1027,19 @@ class UpdateEnvironmentTests(unittest.TestCase):
             "uri": "https://packages.microsoft.com/repos/code",
             "suite": "stable",
             "component": "main",
+                "gpg_package": "gpg",
         }
         with patch.object(MODULE, "require"), \
              patch.object(MODULE, "ensure_vscode_repository") as ensure, \
              patch.object(MODULE, "command", side_effect=outputs) as run:
-            MODULE.update_vscode_package({"repository": repository})
-        ensure.assert_called_once_with(repository)
+            MODULE.update_vscode_package({
+                "repository": repository,
+                "install": {"commands": ["sudo apt-get install -y code"]},
+                "update": {"commands": ["sudo apt-get install --only-upgrade -y code"]},
+            }, apt_update_command=("sudo", "apt-get", "update"))
+        ensure.assert_called_once_with(
+            repository, apt_update_command=("sudo", "apt-get", "update")
+        )
         self.assertEqual(run.call_args_list, [
             call(["dpkg-query", "-W", "-f=${db:Status-Status}", "code"], check=False),
             call(["sudo", "apt-get", "update"], capture=False),
@@ -583,27 +1047,36 @@ class UpdateEnvironmentTests(unittest.TestCase):
         ])
 
     def test_update_vscode_package_installa_pacchetto_mancante(self):
-        with patch.object(MODULE, "require"), \
-             patch.object(MODULE, "ensure_vscode_repository") as ensure, \
-             patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 1, "")), \
-             patch.object(MODULE, "apt_install") as install:
-            MODULE.update_vscode_package({"repository": {
-                "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
-                "keyring": "/tmp/microsoft.gpg",
-                "sources_file": "/tmp/vscode.sources",
-                "uri": "https://packages.microsoft.com/repos/code",
-                "suite": "stable",
-                "component": "main",
-            }})
-        ensure.assert_called_once_with({
+        repository = {
             "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
             "keyring": "/tmp/microsoft.gpg",
             "sources_file": "/tmp/vscode.sources",
             "uri": "https://packages.microsoft.com/repos/code",
             "suite": "stable",
             "component": "main",
-        })
-        install.assert_called_once_with(["code"])
+                "gpg_package": "gpg",
+        }
+        install = {"commands": ["sudo apt-get install -y code"]}
+        update = {"commands": ["sudo apt-get install --only-upgrade -y code"]}
+        outputs = [
+            subprocess.CompletedProcess([], 0, "not-installed"),
+            subprocess.CompletedProcess([], 0, ""),
+            subprocess.CompletedProcess([], 0, ""),
+        ]
+        with patch.object(MODULE, "require"), \
+             patch.object(MODULE, "ensure_vscode_repository") as ensure, \
+             patch.object(MODULE, "command", side_effect=outputs) as run:
+            MODULE.update_vscode_package({
+                "repository": repository, "install": install, "update": update,
+            }, apt_update_command=("sudo", "apt-get", "update"))
+        ensure.assert_called_once_with(
+            repository, apt_update_command=("sudo", "apt-get", "update")
+        )
+        self.assertEqual(run.call_args_list, [
+            call(["dpkg-query", "-W", '-f=${db:Status-Status}', "code"], check=False),
+            call(["sudo", "apt-get", "update"], capture=False),
+            call(["sudo", "apt-get", "install", "-y", "code"], capture=False),
+        ])
 
     def test_ensure_rustup_installa_se_assente_e_aggiorna(self):
         response = MagicMock()
@@ -615,7 +1088,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             MODULE.ensure_rustup({"install": {
                 "url": "https://sh.rustup.rs",
                 "args": ["-y", "--profile", "minimal", "--default-toolchain", "stable", "--no-modify-path"],
-            }})
+            }, "update": {"command": "rustup self update"}})
         download.assert_called_once_with("https://sh.rustup.rs", timeout=30)
         self.assertEqual(run.call_args_list, [
             call(
@@ -630,7 +1103,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         with patch.object(MODULE, "has", return_value=True), \
              patch.object(MODULE, "command") as run, \
              patch.object(MODULE.urllib.request, "urlopen") as download:
-            MODULE.ensure_rustup({})
+            MODULE.ensure_rustup({"update": {"command": "rustup self update"}})
         download.assert_not_called()
         run.assert_called_once_with(["rustup", "self", "update"], capture=False)
 
@@ -928,7 +1401,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             self.assertIn("system-images/android-35/google_apis/x86_64", install_args)
             self.assertIn("system-images/android-36/google_apis_playstore/x86_64", install_args)
 
-    def test_update_rust_aggiorna_toolchain_e_target(self):
+    def test_update_rust_usa_comandi_componenti_e_target_dichiarati(self):
         outputs = [
             subprocess.CompletedProcess([], 0, ""),
             subprocess.CompletedProcess([], 0, "rustfmt-x86_64-unknown-linux-gnu\n"),
@@ -936,8 +1409,16 @@ class UpdateEnvironmentTests(unittest.TestCase):
             subprocess.CompletedProcess([], 0, "wasm32-unknown-unknown\n"),
             subprocess.CompletedProcess([], 0, ""),
         ]
+        config = {
+            "toolchain": "stable",
+            "update": {
+                "commands": ["rustup update stable"],
+                "components": ["rustfmt", "clippy"],
+            },
+            "targets": ["aarch64-linux-android"],
+        }
         with patch.object(MODULE, "require"), patch.object(MODULE, "command", side_effect=outputs) as run:
-            MODULE.update_rust(["aarch64-linux-android"], update_toolchain=True)
+            MODULE.update_rust(config)
         self.assertEqual(run.call_args_list, [
             call(["rustup", "update", "stable"], capture=False),
             call(["rustup", "component", "list", "--toolchain", "stable", "--installed"]),
@@ -945,6 +1426,43 @@ class UpdateEnvironmentTests(unittest.TestCase):
             call(["rustup", "target", "list", "--toolchain", "stable", "--installed"]),
             call(["rustup", "target", "add", "--toolchain", "stable", "aarch64-linux-android"], capture=False),
         ])
+
+
+    def test_update_rust_accepts_component_and_target_lists_in_update_module(self):
+        outputs = [
+            subprocess.CompletedProcess([], 0, "rustfmt-x86_64-unknown-linux-gnu\n"),
+            subprocess.CompletedProcess([], 0, "wasm32-unknown-unknown\n"),
+        ]
+        config = {
+            "update": {
+                "commands": ["rustup update stable"],
+                "components": ["rustfmt"],
+                "targets": ["wasm32-unknown-unknown"],
+            }
+        }
+        with patch.object(MODULE, "require"), patch.object(MODULE, "command", side_effect=[
+            subprocess.CompletedProcess([], 0, ""),
+            *outputs,
+        ]) as run:
+            MODULE.update_rust(config, default_toolchain="stable")
+        self.assertEqual(run.call_args_list[0], call(["rustup", "update", "stable"], capture=False))
+        self.assertEqual(run.call_args_list[1], call([
+            "rustup", "component", "list", "--toolchain", "stable", "--installed",
+        ]))
+        self.assertEqual(run.call_args_list[2], call([
+            "rustup", "target", "list", "--toolchain", "stable", "--installed",
+        ]))
+
+    def test_update_rust_uses_shared_toolchain_for_target_only_module(self):
+        with patch.object(MODULE, "require"), patch.object(
+            MODULE, "command",
+            side_effect=[subprocess.CompletedProcess([], 0, "wasm32-unknown-unknown\n")],
+        ) as run:
+            MODULE.update_rust({"targets": ["wasm32-unknown-unknown"]}, default_toolchain="stable")
+        run.assert_called_once_with(
+            ["rustup", "target", "list", "--toolchain", "stable", "--installed"]
+        )
+
 
 
 if __name__ == "__main__":

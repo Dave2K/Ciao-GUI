@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -126,7 +127,7 @@ def _validate_presentation(value: Any, prefix: str, errors: list[str]) -> None:
         item = value.get(key)
         if item is not None and (not isinstance(item, str) or item not in allowed):
             errors.append(f"{prefix}: presentation.{key} non valido.")
-    for key in ("echo", "focus", "clear", "showReuseMessage"):
+    for key in ("echo", "focus", "clear", "close", "showReuseMessage"):
         item = value.get(key)
         if item is not None and not isinstance(item, bool):
             errors.append(f"{prefix}: presentation.{key} deve essere booleano.")
@@ -253,6 +254,10 @@ def validate_task_document(
                 errors.append(f"{prefix}{suffix}: args deve essere un array di stringhe.")
             if "options" in section:
                 _validate_options(section["options"], f"{prefix}{suffix}", errors)
+            if "presentation" in section:
+                _validate_presentation(
+                    section["presentation"], f"{prefix}{suffix}", errors
+                )
 
         for reference in _script_references(task):
             candidate = (root / reference).resolve()
@@ -371,6 +376,19 @@ def validate_repository(root: Path) -> list[str]:
         labels_by_source[path.relative_to(root).as_posix()] = labels
 
     shared_source = ".vscode/tasks.json"
+    for source, labels in labels_by_source.items():
+        for label in sorted(labels):
+            if source == shared_source:
+                if label.startswith(f"[{shared_source}] ") or shared_source in label:
+                    errors.append(
+                        f"{source}: la label {label!r} non deve mostrare il percorso del file."
+                    )
+            elif not re.match(r"^\d{2} \[WS\] ", label) and not label.startswith(f"[{source}] "):
+                errors.append(
+                    f"{source}: la label {label!r} deve iniziare con il numero d'ordine seguito da '[WS] ' "
+                    "oppure mantenere il prefisso legacy del workspace."
+                )
+
     shared_labels = labels_by_source.get(shared_source, set())
     workspace_labels = {
         source: labels

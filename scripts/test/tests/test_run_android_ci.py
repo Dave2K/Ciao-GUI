@@ -233,7 +233,7 @@ class RunAndroidCiTests(unittest.TestCase):
             (ROOT / "Ciao-GUI.Linux.code-workspace").read_text(encoding="utf-8")
         )
         tasks = workspace["tasks"]["tasks"]
-        task = next(item for item in tasks if item["label"] == "05 RUN - Android Debug (Linux)")
+        task = next(item for item in tasks if item["label"] == "05 [WS] RUN - Android Debug (Linux)")
         self.assertEqual(task["type"], "process")
         self.assertEqual(task["command"], "python3")
         self.assertEqual(
@@ -250,7 +250,7 @@ class RunAndroidCiTests(unittest.TestCase):
             )
             other_tasks = other_workspace.get("tasks", {}).get("tasks", [])
             self.assertNotIn(
-                "05 RUN - Android Debug (Linux)",
+                "05 [WS] RUN - Android Debug (Linux)",
                 [item.get("label") for item in other_tasks],
             )
 

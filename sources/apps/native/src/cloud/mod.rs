@@ -987,6 +987,42 @@ mod tests {
         thread,
     };
 
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore = "diagnostica esplicita sul runner macOS; non usare il Keychain personale"]
+    fn macos_google_drive_keychain_roundtrip() {
+        const PROBE_VALUE: &str = "ciao-gui-macos-keychain-ci-probe-v1";
+
+        let entry = token_entry().expect("Creazione dell'elemento Keychain Google Drive fallita");
+
+        match entry.get_password() {
+            Err(KeyringError::NoEntry) => {}
+            Ok(_) => panic!(
+                "Il runner contiene già l'elemento Keychain di produzione; il probe rifiuta di sovrascriverlo."
+            ),
+            Err(error) => panic!("KEYCHAIN_PROBE_READ_EMPTY_FAILED: {error:?}"),
+        }
+        println!("KEYCHAIN_PROBE_READ_EMPTY=NoEntry");
+
+        entry
+            .set_password(PROBE_VALUE)
+            .unwrap_or_else(|error| panic!("KEYCHAIN_PROBE_WRITE_FAILED: {error:?}"));
+        println!("KEYCHAIN_PROBE_WRITE=OK");
+
+        let read_back = entry.get_password();
+        let cleanup = entry.delete_credential();
+
+        let value =
+            read_back.unwrap_or_else(|error| panic!("KEYCHAIN_PROBE_READ_BACK_FAILED: {error:?}"));
+        assert_eq!(
+            value, PROBE_VALUE,
+            "Il valore letto dal Keychain non coincide con il probe."
+        );
+        cleanup.unwrap_or_else(|error| panic!("KEYCHAIN_PROBE_DELETE_FAILED: {error:?}"));
+        println!("KEYCHAIN_PROBE_READ_BACK=OK");
+        println!("KEYCHAIN_PROBE_DELETE=OK");
+    }
+
     #[test]
     fn android_401_invalidates_token_refreshes_and_retries_once() {
         use std::sync::atomic::{AtomicUsize, Ordering};

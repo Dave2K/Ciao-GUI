@@ -8,6 +8,7 @@ from pathlib import Path
 from tools.common.project_config import (
     ProjectConfigError,
     load_project_config,
+    load_vscode_extensions,
     resolve_project_config_path,
     resolve_build_layout_path,
 )
@@ -16,7 +17,7 @@ from tools.common.project_config import (
 class ProjectConfigLoaderTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name) / "repo"
+        self.root = Path(self.temp.name).resolve() / "repo"
         self.root.mkdir()
         self.document = {
             "schema_version": 2,
@@ -70,6 +71,42 @@ class ProjectConfigLoaderTests(unittest.TestCase):
         self.write(self.document)
         with self.assertRaisesRegex(ProjectConfigError, "Versione configurazione"):
             load_project_config(self.root)
+
+    def test_loads_vscode_extensions_recommendations(self):
+        vscode_dir = self.root / ".vscode"
+        vscode_dir.mkdir()
+        (vscode_dir / "extensions.json").write_text(
+            json.dumps({"recommendations": ["publisher.extension", "publisher.other"]}),
+            encoding="utf-8",
+        )
+        self.assertEqual(
+            load_vscode_extensions(self.root),
+            ("publisher.extension", "publisher.other"),
+        )
+
+    def test_rejects_missing_vscode_extensions_file(self):
+        with self.assertRaisesRegex(ProjectConfigError, "non trovata"):
+            load_vscode_extensions(self.root)
+
+    def test_rejects_duplicate_vscode_extension_recommendations(self):
+        vscode_dir = self.root / ".vscode"
+        vscode_dir.mkdir()
+        (vscode_dir / "extensions.json").write_text(
+            json.dumps({"recommendations": ["publisher.extension", "publisher.extension"]}),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ProjectConfigError, "duplicati"):
+            load_vscode_extensions(self.root)
+
+    def test_rejects_invalid_vscode_extension_recommendations(self):
+        vscode_dir = self.root / ".vscode"
+        vscode_dir.mkdir()
+        (vscode_dir / "extensions.json").write_text(
+            json.dumps({"recommendations": ["publisher.extension", " "]}),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ProjectConfigError, "ID non vuoti"):
+            load_vscode_extensions(self.root)
 
     def test_rejects_duplicate_json_keys(self):
         self.path.write_text(

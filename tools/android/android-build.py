@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(TOOLS_ROOT))
 from common.config import (  # noqa: E402
-    ConfigError, validate_boolean, validate_choice, validate_number,
+    ConfigError, validate_boolean, validate_choice,
 )
 from tools.common.project_config import (  # noqa: E402
     ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path,
@@ -139,7 +139,6 @@ def run_command(
     *,
     env: dict[str, str],
     cwd: Path = ROOT,
-    timeout: float = 1800,
     log_file: Path | None = None,
     dry_run: bool = False,
 ) -> subprocess.CompletedProcess[str]:
@@ -149,32 +148,26 @@ def run_command(
         return subprocess.CompletedProcess(command, 0, "", "")
     started = time.monotonic()
     try:
-        result = subprocess.run(
-            command,
-            cwd=cwd,
-            env=env,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            timeout=timeout,
-            check=False,
+        process = subprocess.Popen(
+            command, cwd=cwd, env=env, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         )
-    except subprocess.TimeoutExpired as error:
-        output = error.stdout or ""
-        if isinstance(output, bytes):
-            output = output.decode(errors="replace")
-        if log_file:
-            log_file.write_text(output, encoding="utf-8", errors="replace")
-        fail(f"Timeout dopo {timeout:g}s: {' '.join(command)}\n{output[-5000:]}")
+        output, _ = process.communicate()
+    except KeyboardInterrupt:
+        if "process" in locals() and process.poll() is None:
+            process.terminate()
+            process.communicate()
+        raise
     except OSError as error:
         fail(f"Impossibile eseguire {' '.join(command)}: {error}")
 
-    output = result.stdout or ""
+    output = output or ""
     if output:
         print(output, end="" if output.endswith("\n") else "\n", flush=True)
     if log_file:
         log_file.write_text(output, encoding="utf-8", errors="replace")
     duration = time.monotonic() - started
+    result = subprocess.CompletedProcess(command, process.returncode, output)
     if result.returncode != 0:
         fail(
             f"Comando fallito (exit {result.returncode}, {duration:.1f}s): "
@@ -407,7 +400,7 @@ def prepare_context(args: argparse.Namespace, project: dict | None = None) -> Bu
     ]
     env["PATH"] = os.pathsep.join(part for part in path_parts if part)
     if not args.dry_run:
-        version = run_command([str(gradle), "--version"], env=env, timeout=60)
+        version = run_command([str(gradle), "--version"], env=env)
         if f"Gradle {gradle_version}" not in version.stdout:
             fail(f"Versione Gradle non valida: attesa {gradle_version}.")
     print(f"SDK: {sdk}")
@@ -444,7 +437,6 @@ def detect_device_abi(context: BuildContext, args: argparse.Namespace) -> None:
     result = run_command(
         [context.adb, "-s", context.serial, "shell", "getprop", "ro.product.cpu.abilist"],
         env=context.env,
-        timeout=args.adb_timeout,
         dry_run=args.dry_run,
     )
     abi_list = result.stdout.strip().replace("\r", "")
@@ -452,7 +444,6 @@ def detect_device_abi(context: BuildContext, args: argparse.Namespace) -> None:
         result = run_command(
             [context.adb, "-s", context.serial, "shell", "getprop", "ro.product.cpu.abi"],
             env=context.env,
-            timeout=args.adb_timeout,
             dry_run=args.dry_run,
         )
         abi_list = result.stdout.strip().replace("\r", "")
@@ -466,7 +457,6 @@ def detect_device_abi(context: BuildContext, args: argparse.Namespace) -> None:
         emulator = run_command(
             [context.adb, "-s", context.serial, "shell", "getprop", "ro.kernel.qemu"],
             env=context.env,
-            timeout=args.adb_timeout,
             dry_run=args.dry_run,
         )
         if not args.dry_run and emulator.stdout.strip() != "1":
@@ -480,7 +470,7 @@ def verify_rust_target(context: BuildContext, args: argparse.Namespace) -> None:
     rustup = shutil.which("rustup", path=context.env.get("PATH"))
     if not rustup:
         fail("rustup non trovato nel PATH.")
-    result = run_command([rustup, "target", "list", "--installed"], env=context.env, timeout=30, dry_run=args.dry_run)
+    result = run_command([rustup, "target", "list", "--installed"], env=context.env, dry_run=args.dry_run)
     if not args.dry_run and context.rust_target not in result.stdout.split():
         fail(f"Target Rust mancante: {context.rust_target}. Installarlo prima con: rustup target add {context.rust_target}")
 
@@ -532,7 +522,7 @@ def prepare_signing(context: BuildContext, args: argparse.Namespace) -> None:
                     "-alias", "androiddebugkey", "-keyalg", "RSA", "-keysize", "2048",
                     "-validity", "10000", "-dname", "CN=Android Debug,O=Android,C=US",
                 ]
-                run_command(command, env=context.env, timeout=120, dry_run=False)
+                run_command(command, env=context.env, dry_run=False)
     if not args.dry_run and os.name != "nt":
         keystore.parent.mkdir(parents=True, exist_ok=True)
         os.chmod(keystore.parent, 0o700)
@@ -551,7 +541,6 @@ def verify_cxx_runtime_dependency(context: BuildContext, library: Path) -> None:
     result = run_command(
         [str(readelf), "-d", str(library)],
         env=context.env,
-        timeout=30,
         dry_run=False,
     )
     if "libc++_shared.so" not in result.stdout:
@@ -593,7 +582,7 @@ def build(context: BuildContext, args: argparse.Namespace) -> Path:
     if context.ui_testing:
         cargo_args.extend(["--features", "ui-testing"])
         context.env["SLINT_EMIT_DEBUG_INFO"] = "1"
-    run_command(cargo_args, env=context.env, timeout=args.build_timeout, log_file=rust_log, dry_run=args.dry_run)
+    run_command(cargo_args, env=context.env, log_file=rust_log, dry_run=args.dry_run)
 
     library = context.cargo_target / context.rust_target / profile_dir / "libciao_gui_native.so"
     if not args.dry_run and (not library.is_file() or library.stat().st_size == 0):
@@ -614,7 +603,7 @@ def build(context: BuildContext, args: argparse.Namespace) -> Path:
             fail(f"llvm-strip NDK non trovato: {strip}")
         run_command(
             [str(strip), "--strip-unneeded", str(jni_library)],
-            env=context.env, timeout=args.build_timeout,
+            env=context.env,
             log_file=logs / f"strip-release-{timestamp}.log",
             dry_run=args.dry_run,
         )
@@ -628,7 +617,7 @@ def build(context: BuildContext, args: argparse.Namespace) -> Path:
             "-p", str(ROOT / "sources" / "apps" / "native" / "android"),
             f":app:{gradle_task}",
         ],
-        env=context.env, timeout=args.build_timeout, log_file=gradle_log,
+        env=context.env, log_file=gradle_log,
         dry_run=args.dry_run,
     )
     apk_build = (
@@ -644,8 +633,7 @@ def build(context: BuildContext, args: argparse.Namespace) -> Path:
 
 
 BUILD_PARAM_KEYS = (
-    "profile", "ui_testing", "adb_timeout",
-    "build_timeout", "dry_run", "verbose",
+    "profile", "ui_testing", "dry_run", "verbose",
 )
 
 
@@ -654,8 +642,9 @@ def load_build_params(
     *,
     script_dir: Path | None = None,
     serial: str | None = None,
+    verbose: bool = False,
 ) -> argparse.Namespace:
-    """Carica la configurazione persistente e il seriale runtime CLI."""
+    """Carica la configurazione persistente e i parametri runtime CLI."""
 
     project_root = script_dir or ROOT
     project = load_project_config(project_root, path)
@@ -678,10 +667,8 @@ def load_build_params(
         profile=validate_choice(params, "profile", ("Debug", "Release")),
         serial=serial.strip(),
         ui_testing=validate_boolean(params, "ui_testing"),
-        adb_timeout=validate_number(params, "adb_timeout", minimum=0),
-        build_timeout=validate_number(params, "build_timeout", minimum=0),
         dry_run=validate_boolean(params, "dry_run"),
-        verbose=validate_boolean(params, "verbose"),
+        verbose=validate_boolean(params, "verbose") or verbose,
         project=project,
     )
 
@@ -690,9 +677,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build Android Ciao-GUI.")
     add_config_argument(parser)
     parser.add_argument("--serial", required=True, help="seriale ADB selezionato per questa build")
+    parser.add_argument(
+        "--verbose", action="store_true",
+        help="mostra i comandi e la diagnostica dettagliata della build",
+    )
     cli = parser.parse_args(argv)
     try:
-        args = load_build_params(cli.config_path, serial=cli.serial)
+        args = load_build_params(cli.config_path, serial=cli.serial, verbose=cli.verbose)
         context = prepare_context(args, args.project)
         detect_device_abi(context, args)
         verify_rust_target(context, args)

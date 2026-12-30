@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+"""Comando run-script per confrontare modalità predefinita e verbose."""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[2]
+target = root / "scripts" / "test" / "run-script.py"
+os.execv(sys.executable, [sys.executable, str(target), *sys.argv[1:]])

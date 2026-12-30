@@ -1,6 +1,14 @@
 # Gestione degli aggiornamenti dell'ambiente
 
-Questa pagina è la fonte comune per la task `30 UPDATE - Verifica e aggiorna ambiente`. Gli script specifici per host applicano la procedura ai componenti previsti per la piattaforma corrente, secondo le rispettive guide di toolchain. La policy latest-stable è stata applicata in questa fase a Linux e Android da host Linux; Windows, macOS e iOS sono parcheggiati e non vengono dichiarati migrati.
+Questa pagina è la fonte comune per la task `30 UPDATE - Verifica e aggiorna ambiente`. Gli script specifici per host applicano la procedura ai componenti previsti per la piattaforma corrente, secondo le rispettive guide di toolchain. La gestione latest-stable è implementata per Linux (desktop, Web e Android) e per l'host macOS (Native desktop, Web e toolchain iOS); Windows resta fuori da questa migrazione.
+
+## Fonti canoniche delle dichiarazioni
+
+- `project.json` è la fonte delle liste di pacchetti/formule, dei comandi di installazione/aggiornamento, delle versioni minime e delle policy specifiche per componente.
+- `Cargo.toml` è la fonte del requisito `workspace.package.rust-version` (MSRV).
+- `.vscode/extensions.json` è l'unica fonte degli ID delle estensioni raccomandate; gli updater Linux e macOS la leggono tramite `tools.common.project_config.load_vscode_extensions()`.
+
+Gli updater devono consumare queste dichiarazioni, senza duplicare inventari o introdurre policy specifiche non dichiarate. Le regole generali di aggiornamento del package manager restano quelle descritte qui sotto e non costituiscono pin di versione aggiuntivi.
 
 ## Regola
 
@@ -8,7 +16,7 @@ La regola generale è **non fissare release puntuali quando non sono un requisit
 
 - Installare i componenti mancanti quando sono prerequisiti previsti.
 - Non effettuare downgrade: se una versione installata è successiva al minimo richiesto, mantenerla; per componenti configurati `latest`, aggiornarla alla release stabile corrente.
-- Per strumenti gestiti da package manager (per esempio apt, winget, rustup, pip/cargo e Visual Studio Installer), usare i comandi ufficiali di aggiornamento alla release stabile corrente, senza imporre un numero di versione nel progetto.
+- Per strumenti gestiti da package manager (per esempio apt, Homebrew, winget, rustup, pip/cargo e Visual Studio Installer), usare i comandi ufficiali di aggiornamento alla release stabile corrente, senza imporre un numero di versione nel progetto.
 - Per componenti ausiliari scaricati da un pacchetto principale, verificare anche la revisione specifica richiesta dal pacchetto principale. In particolare, per Playwright confrontare le revisioni dei browser e degli strumenti ausiliari previste dalla versione Playwright installata con quelle effettivamente presenti nella directory browser; la sola esistenza dell'eseguibile Chromium non dimostra che la revisione sia corretta. Installare soltanto gli elementi mancanti o con revisione non corrispondente.
 - Per le estensioni VS Code, aggiornare alla release corrente disponibile nella Marketplace; se il servizio non è raggiungibile, dichiarare il limite.
 - Registrare chiaramente gli aggiornamenti non applicabili e gli errori. Un errore critico può interrompere le operazioni che dipendono dal componente non aggiornato; non presentare la procedura come completata se la verifica finale rileva errori.
@@ -18,7 +26,7 @@ La regola generale è **non fissare release puntuali quando non sono un requisit
 ## Vincoli del progetto
 
 Gli aggiornamenti devono rispettare i vincoli dichiarati dai manifest e dalle guide:
-- **Versioni e vincoli:** usare versioni minime soltanto quando necessarie per compatibilità (per esempio JDK >=17, Android `minSdk=26`, Rust MSRV e Trunk minimum). Gradle, Android Gradle Plugin, NDK, Build-Tools e SDK Platform su Linux/Android seguono le release stabili correnti; Gradle mantiene il controllo SHA-256 ufficiale. Le versioni storiche riportate nei log non costituiscono requisiti correnti.
+- **Versioni e vincoli:** usare versioni minime soltanto quando necessarie per compatibilità (per esempio Python updater Linux >=3.11, dichiarato in `execution.environment.platform.linux.targets.common.modules.executables.python.minimum_version`; JDK Android >=17, dichiarato nel modulo SDK; Android `minSdk=26`, Rust MSRV e Trunk minimum). Gradle, Android Gradle Plugin, NDK, Build-Tools e SDK Platform su Linux/Android seguono le release stabili correnti; Gradle mantiene il controllo SHA-256 ufficiale. Le versioni storiche riportate nei log non costituiscono requisiti correnti.
 - **Canali mobili:** per Rust usare il canale stable; per Python rispettare il requisito minimo dichiarato dal target; per Playwright mantenere il pacchetto e le revisioni browser/ausiliarie coerenti tra loro.
 - **Dipendenze applicative:** non aggiornare in blocco le dipendenze del prodotto o i lockfile. Cargo, Gradle e gli altri gestori devono rispettare i lockfile e i vincoli già presenti.
 

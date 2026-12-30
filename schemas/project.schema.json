@@ -848,20 +848,10 @@
             "shared": {
               "type": "object",
               "required": [
-                "vscode_extensions",
                 "android_min_sdk"
               ],
               "additionalProperties": false,
               "properties": {
-                "vscode_extensions": {
-                  "type": "array",
-                  "minItems": 1,
-                  "uniqueItems": true,
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
                 "android_min_sdk": {
                   "type": "string",
                   "minLength": 1
@@ -1069,8 +1059,7 @@
       "additionalProperties": false,
       "required": [
         "android",
-        "native_ui_e2e",
-        "test_suite"
+        "native_ui_e2e"
       ],
       "properties": {
         "android": {
@@ -1089,9 +1078,6 @@
               "maximum": 65535
             }
           }
-        },
-        "test_suite": {
-          "$ref": "#/$defs/testSuiteConfig"
         }
       }
     },
@@ -1121,11 +1107,6 @@
       "required": [
         "app_name",
         "app_package",
-        "timeout",
-        "adb_timeout",
-        "boot_timeout",
-        "app_timeout",
-        "wait_time",
         "app_mode",
         "emulator_policy",
         "dry_run",
@@ -1139,26 +1120,6 @@
         "app_package": {
           "type": "string",
           "minLength": 1
-        },
-        "timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "adb_timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "boot_timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "app_timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "wait_time": {
-          "type": "number",
-          "minimum": 0
         },
         "app_mode": {
           "enum": [
@@ -1189,8 +1150,6 @@
       "required": [
         "profile",
         "ui_testing",
-        "adb_timeout",
-        "build_timeout",
         "dry_run",
         "verbose"
       ],
@@ -1203,14 +1162,6 @@
         },
         "ui_testing": {
           "type": "boolean"
-        },
-        "adb_timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "build_timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0
         },
         "dry_run": {
           "type": "boolean"
@@ -1247,14 +1198,6 @@
         "apk_path",
         "test_script",
         "test_args",
-        "adb_timeout",
-        "boot_timeout",
-        "build_timeout",
-        "install_timeout",
-        "app_timeout",
-        "test_timeout",
-        "cleanup_timeout",
-        "wait_time",
         "keep_app_open",
         "emulator_policy",
         "dry_run",
@@ -1309,38 +1252,6 @@
             "type": "string"
           }
         },
-        "adb_timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "boot_timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "build_timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "install_timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "app_timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "test_timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "cleanup_timeout": {
-          "type": "number",
-          "exclusiveMinimum": 0
-        },
-        "wait_time": {
-          "type": "number",
-          "minimum": 0
-        },
         "keep_app_open": {
           "type": "boolean"
         },
@@ -1356,24 +1267,6 @@
         },
         "verbose": {
           "type": "boolean"
-        }
-      }
-    },
-    "testSuiteConfig": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "command_timeout",
-        "target_step_timeout"
-      ],
-      "properties": {
-        "command_timeout": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "target_step_timeout": {
-          "type": "integer",
-          "minimum": 1
         }
       }
     }

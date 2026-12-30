@@ -4,7 +4,7 @@
       "enabled": true,
       "targets": {
         "orders": [],
-        "common": {"enabled": true, "modules": {"orders": [], "apt": {"enabled": true}}},
+        "common": {"enabled": true, "modules": {"orders": [], "apt": {"enabled": true, "update_command": "sudo apt-get update"}}},
         "desktop": {"enabled": true, "modules": {"orders": []}},
         "web": {"enabled": false, "modules": {"orders": []}},
         "android": {"enabled": true, "modules": {"orders": []}}

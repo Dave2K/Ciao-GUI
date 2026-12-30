@@ -20,7 +20,7 @@ class AvailableAvdTests(unittest.TestCase):
         run.assert_called_once_with(
             ["/sdk/emulator", "-list-avds"],
             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            timeout=15, check=False,
+            check=False,
         )
 
     def test_empty_avd_list_is_returned_as_empty(self):
@@ -47,7 +47,10 @@ class AvailableAvdTests(unittest.TestCase):
 
     def test_installed_avd_selection_shows_list_and_uses_numeric_choice(self):
         output: list[str] = []
-        with mock.patch.object(AVD, "list_available_avds", return_value=["Pixel_8", "Tablet"]):
+        with (
+            mock.patch.object(AVD, "list_available_avds", return_value=["Pixel_8", "Tablet"]),
+            mock.patch.object(AVD, "running_avds", return_value={}),
+        ):
             selected = AVD.choose_avd(
                 "emulator", interactive=True,
                 input_fn=lambda _prompt: "2", output_fn=output.append,
@@ -56,13 +59,62 @@ class AvailableAvdTests(unittest.TestCase):
         self.assertIn("  1) Pixel_8", output)
         self.assertIn("  2) Tablet", output)
 
+    def test_single_installed_avd_is_selected_without_prompt(self):
+        output: list[str] = []
+        with (
+            mock.patch.object(AVD, "list_available_avds", return_value=["Pixel_8"]),
+            mock.patch.object(AVD, "running_avds", return_value={}),
+        ):
+            selected = AVD.choose_avd(
+                "emulator", interactive=True,
+                input_fn=lambda _prompt: self.fail("non deve chiedere una scelta"),
+                output_fn=output.append,
+            )
+        self.assertEqual(selected, "Pixel_8")
+        self.assertTrue(any("verrà avviato Pixel_8" in line for line in output))
+
+    def test_single_running_avd_is_selected_without_prompt(self):
+        output: list[str] = []
+        with (
+            mock.patch.object(AVD, "list_available_avds", return_value=["Pixel_8", "Tablet"]),
+            mock.patch.object(AVD, "running_avds", return_value={"Tablet": "emulator-5556"}),
+        ):
+            selected = AVD.choose_avd(
+                "emulator", interactive=True,
+                input_fn=lambda _prompt: self.fail("non deve chiedere una scelta"),
+                output_fn=output.append,
+            )
+        self.assertEqual(selected, "Tablet")
+        self.assertTrue(any("emulator-5556" in line for line in output))
+
+    def test_multiple_running_avds_prompt_only_for_running_devices(self):
+        output: list[str] = []
+        with (
+            mock.patch.object(AVD, "list_available_avds", return_value=["Pixel_8", "Tablet", "Fold"]),
+            mock.patch.object(
+                AVD, "running_avds",
+                return_value={"Pixel_8": "emulator-5554", "Tablet": "emulator-5556"},
+            ),
+        ):
+            selected = AVD.choose_avd(
+                "emulator", interactive=True,
+                input_fn=lambda _prompt: "2", output_fn=output.append,
+            )
+        self.assertEqual(selected, "Tablet")
+        self.assertIn("  1) Pixel_8", output)
+        self.assertIn("  2) Tablet", output)
+        self.assertNotIn("  3) Fold", output)
+
     def test_explicit_selection_must_be_in_installed_list(self):
         with mock.patch.object(AVD, "list_available_avds", return_value=["Pixel_8"]):
-            with self.assertRaisesRegex(AVD.AvdSelectionError, "Valore non valido"):
+            with self.assertRaisesRegex(AVD.AvdSelectionError, "non installato"):
                 AVD.choose_avd("emulator", selected="Missing", interactive=False)
 
     def test_non_interactive_selection_requires_an_explicit_value(self):
-        with mock.patch.object(AVD, "list_available_avds", return_value=["Pixel_8"]):
+        with (
+            mock.patch.object(AVD, "list_available_avds", return_value=["Pixel_8", "Tablet"]),
+            mock.patch.object(AVD, "running_avds", return_value={}),
+        ):
             with self.assertRaisesRegex(AVD.AvdSelectionError, "Scelta obbligatoria"):
                 AVD.choose_avd("emulator", interactive=False)
 
@@ -85,7 +137,7 @@ class RunningAvdTests(unittest.TestCase):
         self.assertIn("  1) Pixel_8", output)
         self.assertIn("  2) Tablet", output)
 
-    def test_single_running_avd_still_requires_explicit_interactive_choice(self):
+    def test_single_running_avd_is_selected_without_prompt(self):
         outputs = [
             completed("Pixel_8\n"),
             completed("List of devices attached\nemulator-5554 device\n"),
@@ -95,11 +147,11 @@ class RunningAvdTests(unittest.TestCase):
         with mock.patch.object(AVD.subprocess, "run", side_effect=outputs):
             serial = AVD.choose_running_avd(
                 "adb", "emulator", interactive=True,
-                input_fn=lambda _prompt: "1",
+                input_fn=lambda _prompt: self.fail("non deve chiedere una scelta"),
                 output_fn=output.append,
             )
         self.assertEqual(serial, "emulator-5554")
-        self.assertIn("  1) Pixel_8", output)
+        self.assertTrue(any("selezione automatica" in line for line in output))
 
     def test_requested_serial_must_be_a_connected_installed_avd(self):
         outputs = [
@@ -142,7 +194,7 @@ class RunningAvdTests(unittest.TestCase):
             completed("List of devices attached\n"),
         ]
         with mock.patch.object(AVD.subprocess, "run", side_effect=outputs):
-            with self.assertRaisesRegex(AVD.AvdSelectionError, "Nessun AVD installato"):
+            with self.assertRaisesRegex(AVD.AvdSelectionError, "Nessun AVD è attualmente avviato"):
                 AVD.choose_running_avd("adb", "emulator", interactive=True)
 
     def test_serial_is_resolved_to_installed_avd_name(self):

@@ -32,10 +32,10 @@ class TestConfigureGoogleDriveMacOS(unittest.TestCase):
     def test_read_existing_returns_empty_when_missing(self):
         self.assertEqual(module.read_existing(self.home / "missing"), "")
 
-    def test_read_existing_strips_whitespace_and_bom(self):
+    def test_read_existing_preserves_whitespace_and_bom(self):
         path = self.home / "credential"
-        path.write_text("\ufeffvalue\n", encoding="utf-8")
-        self.assertEqual(module.read_existing(path), "value")
+        path.write_text("\ufeff  value  \n\n", encoding="utf-8")
+        self.assertEqual(module.read_existing(path), "\ufeff  value  ")
 
     def test_validate_rejects_empty_value(self):
         with self.assertRaises(module.ConfigurationError):
@@ -83,6 +83,26 @@ class TestConfigureGoogleDriveMacOS(unittest.TestCase):
     def test_configure_rejects_non_macos(self):
         with self.assertRaises(module.ConfigurationError):
             module.configure(home=self.home, system="Linux")
+
+    def test_configure_creates_private_directory_before_requesting_credentials(self):
+        directory = module.config_directory(self.home)
+
+        def invalid_id(_prompt):
+            self.assertTrue(directory.is_dir())
+            self.assertEqual(stat.S_IMODE(directory.stat().st_mode), 0o700)
+            return "invalid id"
+
+        with patch("builtins.print"), self.assertRaises(module.ConfigurationError):
+            module.configure(
+                home=self.home, system="Darwin",
+                input_fn=invalid_id,
+                secret_fn=lambda _prompt: "unused-secret",
+            )
+
+        self.assertTrue(directory.is_dir())
+        self.assertEqual(stat.S_IMODE(directory.stat().st_mode), 0o700)
+        self.assertFalse((directory / module.CLIENT_ID_NAME).exists())
+        self.assertFalse((directory / module.CLIENT_SECRET_NAME).exists())
 
     def test_configure_saves_entered_values(self):
         answers = iter(["fake-client-id"])

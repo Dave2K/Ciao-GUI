@@ -28,7 +28,7 @@
     "version": "2.0.0",
     "tasks": [
       {
-        "label": "05 RUN - iOS Debug (macOS)",
+        "label": "[Ciao-GUI.macOS.code-workspace] 05 RUN - iOS Debug (macOS)",
         "type": "process",
         "command": "bash",
         "args": [
@@ -56,7 +56,7 @@
         }
       },
       {
-        "label": "06 RUN - iOS Release (macOS)",
+        "label": "[Ciao-GUI.macOS.code-workspace] 06 RUN - iOS Release (macOS)",
         "type": "process",
         "command": "bash",
         "args": [

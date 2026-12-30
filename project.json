@@ -1088,13 +1088,14 @@
                 ],
                 "apt": {
                   "enabled": true,
+                  "update_command": "sudo apt-get update",
                   "packages": [
                     "build-essential",
                     "pkg-config",
                     "git",
                     "curl",
                     "python3",
-                    "python3-venv"
+                    "python3-pip"
                   ]
                 },
                 "executables": {
@@ -1123,20 +1124,22 @@
                       "sources_file": "/etc/apt/sources.list.d/vscode.sources",
                       "uri": "https://packages.microsoft.com/repos/code",
                       "suite": "stable",
-                      "component": "main"
+                      "component": "main",
+                      "gpg_package": "gpg"
                     },
                     "install": {
                       "commands": [
-                        "sudo apt-get update",
                         "sudo apt-get install -y code"
                       ]
                     },
                     "update": {
                       "commands": [
-                        "sudo apt-get update",
                         "sudo apt-get install --only-upgrade -y code"
                       ]
                     }
+                  },
+                  "python": {
+                    "minimum_version": "3.11.0"
                   }
                 },
                 "components": {
@@ -1206,7 +1209,6 @@
                       "linux"
                     ],
                     "python_minimum": "3.11",
-                    "virtualenv": "build/linux/web-e2e-venv",
                     "packages": [
                       "playwright"
                     ],
@@ -1214,11 +1216,8 @@
                       "chromium"
                     ],
                     "install_commands": [
-                      "python3 -m venv build/linux/web-e2e-venv",
-                      "build/linux/web-e2e-venv/bin/python -m pip install --upgrade pip",
-                      "build/linux/web-e2e-venv/bin/python -m pip install --upgrade playwright",
-                      "sudo build/linux/web-e2e-venv/bin/python -m playwright install-deps chromium",
-                      "build/linux/web-e2e-venv/bin/python -m playwright install chromium --no-remove"
+                      "python3 -m pip install --user --break-system-packages --upgrade playwright",
+                      "python3 -m playwright install --with-deps chromium"
                     ]
                   }
                 }
@@ -1246,6 +1245,9 @@
                   ]
                 },
                 "sdk": {
+                  "jdk": {
+                    "minimum_major_version": 17
+                  },
                   "cli": {
                     "install": {
                       "url": "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh",
@@ -1354,8 +1356,17 @@
                   }
                 },
                 "playwright": {
-                  "enabled": false,
-                  "reason": "Web E2E non ancora integrato nella suite macOS"
+                  "enabled": true,
+                  "python_minimum": "3.14.0",
+                  "python_formula": "python@3.14",
+                  "python_executable": "python3.14",
+                  "virtualenv": "build/macos/web-e2e-venv",
+                  "packages": [
+                    "playwright"
+                  ],
+                  "browsers": [
+                    "chromium"
+                  ]
                 }
               }
             },
@@ -1529,13 +1540,6 @@
         }
       },
       "shared": {
-        "vscode_extensions": [
-          "openai.chatgpt",
-          "rust-lang.rust-analyzer",
-          "Slint.slint",
-          "vadimcn.vscode-lldb",
-          "ms-vscode.wasm-dwarf-debugging"
-        ],
         "android_min_sdk": "26"
       }
     },
@@ -1544,11 +1548,6 @@
         "lifecycle": {
           "app_name": "Ciao-GUI",
           "app_package": "com.dave2k.ciaogui",
-          "timeout": 10,
-          "adb_timeout": 10,
-          "boot_timeout": 120,
-          "app_timeout": 20,
-          "wait_time": 5,
           "app_mode": "restart",
           "dry_run": false,
           "verbose": false,
@@ -1557,8 +1556,6 @@
         "builder": {
           "profile": "Debug",
           "ui_testing": false,
-          "adb_timeout": 15,
-          "build_timeout": 1800,
           "dry_run": false,
           "verbose": false
         },
@@ -1572,14 +1569,6 @@
               "apk_path": null,
               "test_script": "tools/android/app-test-runner/test_android_settings.py",
               "test_args": [],
-              "adb_timeout": 15,
-              "boot_timeout": 120,
-              "build_timeout": 1800,
-              "install_timeout": 120,
-              "app_timeout": 60,
-              "test_timeout": 60,
-              "cleanup_timeout": 120,
-              "wait_time": 5,
               "keep_app_open": true,
               "dry_run": false,
               "verbose": false,
@@ -1593,14 +1582,6 @@
               "apk_path": null,
               "test_script": "scripts/test/test-android-smoke.py",
               "test_args": [],
-              "adb_timeout": 15,
-              "boot_timeout": 120,
-              "build_timeout": 1800,
-              "install_timeout": 120,
-              "app_timeout": 60,
-              "test_timeout": 120,
-              "cleanup_timeout": 120,
-              "wait_time": 5,
               "keep_app_open": true,
               "dry_run": false,
               "verbose": false,
@@ -1614,14 +1595,6 @@
               "apk_path": null,
               "test_script": null,
               "test_args": [],
-              "adb_timeout": 15,
-              "boot_timeout": 120,
-              "build_timeout": 1800,
-              "install_timeout": 120,
-              "app_timeout": 60,
-              "test_timeout": 120,
-              "cleanup_timeout": 120,
-              "wait_time": 5,
               "keep_app_open": true,
               "dry_run": false,
               "verbose": false,
@@ -1635,14 +1608,6 @@
               "apk_path": null,
               "test_script": null,
               "test_args": [],
-              "adb_timeout": 15,
-              "boot_timeout": 120,
-              "build_timeout": 1800,
-              "install_timeout": 120,
-              "app_timeout": 60,
-              "test_timeout": 120,
-              "cleanup_timeout": 120,
-              "wait_time": 5,
               "keep_app_open": true,
               "dry_run": false,
               "verbose": false,
@@ -1656,18 +1621,36 @@
               "apk_path": null,
               "test_script": null,
               "test_args": [],
-              "adb_timeout": 15,
-              "boot_timeout": 120,
-              "build_timeout": 1800,
-              "install_timeout": 120,
-              "app_timeout": 60,
-              "test_timeout": 120,
-              "cleanup_timeout": 120,
-              "wait_time": 0,
               "keep_app_open": false,
               "dry_run": false,
               "verbose": true,
               "emulator_policy": "close_after"
+            },
+            "android_smoke": {
+              "mode": "installed_app",
+              "app_name": "Ciao-GUI",
+              "app_package": "com.dave2k.ciaogui",
+              "profile": "Debug",
+              "apk_path": null,
+              "test_script": "scripts/test/test-android-smoke.py",
+              "test_args": [],
+              "keep_app_open": false,
+              "dry_run": false,
+              "verbose": false,
+              "emulator_policy": "restore_initial"
+            },
+            "android_ui_probe": {
+              "mode": "installed_app",
+              "app_name": "Ciao-GUI",
+              "app_package": "com.dave2k.ciaogui",
+              "profile": "Debug",
+              "apk_path": null,
+              "test_script": "scripts/test/test-android-ui-probe.py",
+              "test_args": [],
+              "keep_app_open": false,
+              "dry_run": false,
+              "verbose": false,
+              "emulator_policy": "restore_initial"
             },
             "ui_e2e": {
               "mode": "ui_e2e",
@@ -1678,14 +1661,6 @@
               "apk_path": null,
               "test_script": null,
               "test_args": [],
-              "adb_timeout": 15,
-              "boot_timeout": 120,
-              "build_timeout": 1800,
-              "install_timeout": 120,
-              "app_timeout": 60,
-              "test_timeout": 900,
-              "cleanup_timeout": 120,
-              "wait_time": 5,
               "keep_app_open": false,
               "dry_run": false,
               "verbose": false,
@@ -1699,14 +1674,6 @@
               "apk_path": null,
               "test_script": null,
               "test_args": [],
-              "adb_timeout": 15,
-              "boot_timeout": 120,
-              "build_timeout": 1800,
-              "install_timeout": 120,
-              "app_timeout": 60,
-              "test_timeout": 900,
-              "cleanup_timeout": 120,
-              "wait_time": 0,
               "keep_app_open": false,
               "dry_run": false,
               "verbose": false,
@@ -1720,14 +1687,6 @@
               "apk_path": null,
               "test_script": "tools/android/app-test-runner/test_android_settings.py",
               "test_args": [],
-              "adb_timeout": 15,
-              "boot_timeout": 120,
-              "build_timeout": 1800,
-              "install_timeout": 120,
-              "app_timeout": 60,
-              "test_timeout": 60,
-              "cleanup_timeout": 120,
-              "wait_time": 5,
               "keep_app_open": true,
               "dry_run": false,
               "verbose": false,
@@ -1738,10 +1697,6 @@
       },
       "native_ui_e2e": {
         "port": 8091
-      },
-      "test_suite": {
-        "command_timeout": 900,
-        "target_step_timeout": 300
       }
     }
   }

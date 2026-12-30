@@ -1,6 +1,6 @@
 # Scripts del repository
 
-Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `Ciao-GUI`, salvo diversa indicazione. Le primitive e gli strumenti di supporto riutilizzabili sono catalogati in [`tools/README.md`](../tools/README.md); gli entry point sotto `scripts/` possono invece contenere orchestrazione e assunzioni specifiche del repository.
+Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `Ciao-GUI`, salvo diversa indicazione. Le primitive e gli strumenti di supporto riutilizzabili sono catalogati in [`tools/README.md`](../tools/README.md); gli entry point sotto `scripts/` possono invece contenere orchestrazione e assunzioni specifiche del repository. La distinzione tra primitive riutilizzabili, adattatori di piattaforma e conversioni ancora parallele è documentata nell'[audit delle sovrapposizioni](../docs/comuni/audit-duplicazioni-script.md).
 
 | Directory | Contenuto |
 |---|---|
@@ -18,12 +18,12 @@ La diagnostica Android SDK XML mantiene i dettagli nel report e stampa nel termi
 
 ### Wrapper Bash moderno macOS
 
-`lib/with-modern-bash.py` è la conversione Python di `lib/with-modern-bash.sh`: individua Homebrew, risolve `brew --prefix bash`, verifica che l'eseguibile sia Bash major >= 4 e inoltra tutti gli argomenti allo script richiesto tramite `exec`. La suite `python3 scripts/lib/tests/test_with_modern_bash.py -v` ha restituito **8/8 PASS nel container Linux dell'assistente** (`py_compile` incluso). I comandi Homebrew/Bash sono simulati: nessuna verifica con Homebrew o Bash installato su macOS è stata effettuata. **DA TESTARE su macOS**. Il wrapper Bash e le task VS Code che lo invocano restano invariati e operativi.
+`lib/with-modern-bash.py` è la conversione Python di `lib/with-modern-bash.sh`: individua Homebrew, risolve `brew --prefix bash`, verifica che l'eseguibile sia Bash major >= 4 e inoltra tutti gli argomenti allo script richiesto tramite `exec`. La suite `python3 scripts/lib/tests/test_with_modern_bash.py -v` ha restituito **8/8 PASS su host macOS (2026-12-29)**. Prova d'integrazione tramite wrapper completata con Bash Homebrew reale **5.3.20(1)-release**, eseguibile `/usr/local/opt/bash/bin/bash`, e argomenti `-c` inoltrati correttamente. Il wrapper Bash e le task VS Code che lo invocano restano invariati e disponibili come riferimento/fallback.
 
 ## Launcher principali
 
 - Linux Desktop: `python3 scripts/run/run-linuxOS.py`
-- macOS Desktop: `bash scripts/run/run-macOS.sh`
+- macOS Desktop: `python3 scripts/run/run-macOS.py`
 - Windows Desktop: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/windowsOS-run.py` **DA TESTARE su Windows**.
 - Web Linux: `python3 scripts/run/run-webOS.py`. macOS: `bash scripts/run/run-webOS-macos.sh` (Python `run-webOS.py` disponibile ma da testare su macOS): su Linux `py_compile` e 17/17 test unitari PASS. Runtime Python/Bash Debug e Release: build backend/client e avvio Trunk completati per tutti e quattro i percorsi; Ctrl+C eseguito; cleanup PASS per tutti (backend non raggiungibile, processo assente, porte 8080/8081 libere). Browser verificato manualmente per Python Debug, Python Release, Bash Debug e Bash Release; confronto browser completato su Linux; macOS DA TESTARE.
 - Web Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/webOS-run.py --profile Release|Debug` **DA TESTARE su Windows**.
@@ -37,19 +37,19 @@ La diagnostica Android SDK XML mantiene i dettagli nel report e stampa nel termi
 
 ### Configurazione OAuth Desktop su macOS
 
-`configure/google-drive/configure-google-drive-macos.py` è la conversione Python del configuratore Bash macOS. Salva Client ID e Client Secret in `~/Library/Application Support/com.Dave2K.Ciao-GUI/`, acquisisce il secret senza eco, mantiene i valori esistenti con Invio e applica permessi directory `700` e file `600`. Non contatta Google e non modifica il portachiavi o il refresh token. Sono predisposti 14 test unitari, **NON ESEGUITI**; nessun test o controllo permessi su macOS reale è stato eseguito. **DA TESTARE su macOS**. Il Bash resta il riferimento operativo fino alla verifica di parità.
+`configure/google-drive/configure-google-drive-macos.py` è la conversione Python del configuratore Bash macOS. Salva Client ID e Client Secret in `~/Library/Application Support/com.Dave2K.Ciao-GUI/`, acquisisce il secret senza eco, mantiene i valori esistenti con Invio e applica permessi directory `700` e file `600`. Non contatta Google e non modifica il portachiavi o il refresh token. Suite `test_configure_google_drive_macos.py`: **15/15 PASS su host macOS (2026-12-29)**, inclusi mantenimento dei valori, preservazione di BOM/spazi e directory privata prima dei prompt. Nessuna verifica delle credenziali presso Google né esecuzione interattiva isolata. Il Bash resta il riferimento operativo.
 
 ### Configurazione OAuth iOS su macOS
 
-`configure/google-drive/configure-google-drive-ios-macos.py` è la conversione Python del configuratore Bash: configura esclusivamente il Client ID OAuth di tipo iOS in `~/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id`. Verifica il suffisso `.apps.googleusercontent.com`, mantiene il valore esistente con Invio e applica permessi directory `700` e file `600`; non richiede né salva un Client Secret. Sono predisposti 14 test unitari, **NON ESEGUITI**. Runtime, permessi e parità su macOS **DA TESTARE**. Il Bash resta il riferimento operativo. Esecuzione suite: `python3 scripts/configure/google-drive/tests/test_configure_google_drive_ios_macos.py -v`.
+`configure/google-drive/configure-google-drive-ios-macos.py` è la conversione Python del configuratore Bash: configura esclusivamente il Client ID OAuth di tipo iOS in `~/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id`. Verifica il suffisso `.apps.googleusercontent.com`, mantiene il valore esistente con Invio e applica permessi directory `700` e file `600`; non richiede né salva un Client Secret. Suite `test_configure_google_drive_ios_macos.py`: **14/14 PASS su host macOS (2026-12-29)**; verificati suffisso, mantenimento del valore, scrittura staged e permessi in directory temporanee. Nessuna autenticazione o verifica delle credenziali presso Google e nessuna esecuzione interattiva isolata. Il Bash resta il riferimento operativo fino alla verifica runtime.
 
-`configure/google-drive/configure-google-drive-ios-macos.sh` è il riferimento Bash operativo/fallback fino alla verifica di parità della conversione Python descritta sopra.
+`configure/google-drive/configure-google-drive-ios-macos.sh` resta il riferimento Bash operativo/fallback fino alla prova interattiva isolata della conversione Python su macOS.
 
 I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-`. I nomi PowerShell restano invariati e sono nella stessa directory `run/`.
 
 ### Launcher Native macOS
 
-`run/run-macOS.py` è la conversione Python del launcher `run/run-macOS.sh`: seleziona Debug/Release, compila il package Native con Cargo `--locked`, genera il bundle `Ciao-GUI.app`, crea l'icona `.icns`, valida `Info.plist` e il binario Mach-O, registra il bundle tramite LaunchServices quando disponibile e lo avvia con `open -n -W`. Sono predisposti 19 test unitari; **NON ESEGUITI**. Nessuna build Cargo, generazione bundle o verifica runtime macOS è stata eseguita. **DA TESTARE su macOS**. Bash e task VS Code restano invariati e operativi.
+`run/run-macOS.py` è il launcher operativo Native macOS, già verificato: seleziona Debug/Release, compila il package Native con Cargo `--locked`, genera il bundle `Ciao-GUI.app`, crea l'icona `.icns`, valida `Info.plist` e il binario Mach-O, registra il bundle tramite LaunchServices quando disponibile e lo avvia con `open -n -W`. Suite `test_run_macos.py`: **19/19 PASS**. Runtime Debug/Release: **PASS**; Cargo riutilizza gli artefatti esistenti (`Finished`, senza `Compiling`), bundle generato e `Info.plist` valido. `run-macOS.sh` resta come riferimento legacy, non come entrypoint operativo.
 
 ### Launcher Native Linux principale
 
@@ -98,7 +98,7 @@ La ricerca dei log è circoscritta ai log di build Android e ai file `daemon-*.o
 
 ### Launcher Web Python
 
-`run/run-webOS.py` è il launcher Python Web per Linux e macOS; il launcher Bash residuo è `run/run-webOS-macos.sh` e accetta soltanto host macOS: controlla Trunk e il target WASM, seleziona Debug/Release, avvia Trunk e registra il log. Su Linux compila e avvia il backend locale Google Drive se non è già attivo, poi lo arresta quando termina Trunk; su macOS, come il Bash, non avvia il backend. `py_compile` e **17/17 test unitari PASS su Linux (2026-12-24)**. Runtime Python e Bash Debug/Release: build backend/client e avvio Trunk completati per tutti e quattro i percorsi; Ctrl+C eseguito; cleanup PASS (health backend non raggiungibile, processo assente, porte 8080/8081 libere). Browser verificato manualmente per Python Debug, Python Release, Bash Debug e Bash Release; confronto browser completato su Linux. Le task VS Code Web Debug/Release su Linux invocano `run/run-webOS.py`; Windows continua a usare PowerShell e macOS mantiene Bash finché il launcher Python non sarà testato. Compatibilità macOS **DA TESTARE**.
+`run/run-webOS.py` è il launcher Python Web condiviso per Linux e macOS: rileva l'host, legge build layout e requisito minimo Trunk da `project.json`, controlla il target WASM, seleziona Debug/Release, avvia Trunk e registra i log. Avvia il backend Google Drive locale soltanto su Linux; su macOS non tenta di avviarlo. Le task VS Code Web Debug/Release invocano ora il launcher Python sia su Linux sia su macOS; Windows continua a usare PowerShell. `run/run-webOS-macos.sh` rimane soltanto come riferimento legacy e non è più chiamato dalle task. La suite `test_run_web_os.py` verifica il ramo Darwin, il build layout macOS, i log, la configurazione Trunk e l'assenza di avvio backend; la suite del validatore task verifica gli override VS Code. CI macOS Web e browser E2E: verifica sul nuovo commit in attesa.
 
 #### Pulizia metadati macOS
 

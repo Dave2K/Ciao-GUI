@@ -21,7 +21,7 @@ from config import (
 class ParamsLoadingTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.script_dir = self.root / "tool"
         self.script_dir.mkdir()
 

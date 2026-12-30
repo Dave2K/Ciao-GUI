@@ -32,6 +32,10 @@
       "linux": {
         "options": {
           "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "panel": "shared",
+          "clear": false
         }
       },
       "problemMatcher": [],
@@ -154,7 +158,7 @@
         "scripts/run/run-webOS-macos.sh",
         "--debug"
       ],
-      "detail": "Su Linux avvia il launcher Python run-webOS.py in Debug; su macOS usa il launcher Bash con Bash moderno; su Windows usa il launcher PowerShell.",
+      "detail": "Su Linux e macOS usa il launcher Python condiviso run-webOS.py in Debug/Release; il backend Google Drive locale viene avviato automaticamente solo su Linux. Su Windows usa il launcher PowerShell.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -177,10 +181,9 @@
         "options": {
           "cwd": "${workspaceFolder}"
         },
-        "command": "bash",
+        "command": "python3",
         "args": [
-          "scripts/lib/with-modern-bash.sh",
-          "scripts/run/run-webOS-macos.sh",
+          "scripts/run/run-webOS.py",
           "--debug"
         ]
       },
@@ -217,7 +220,7 @@
         "scripts/run/run-webOS-macos.sh",
         "--release"
       ],
-      "detail": "Su Linux avvia il launcher Python run-webOS.py in Release; su macOS usa il launcher Bash con Bash moderno; su Windows usa il launcher PowerShell.",
+      "detail": "Su Linux e macOS usa il launcher Python condiviso run-webOS.py in Debug/Release; il backend Google Drive locale viene avviato automaticamente solo su Linux. Su Windows usa il launcher PowerShell.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -240,10 +243,9 @@
         "options": {
           "cwd": "${workspaceFolder}"
         },
-        "command": "bash",
+        "command": "python3",
         "args": [
-          "scripts/lib/with-modern-bash.sh",
-          "scripts/run/run-webOS-macos.sh",
+          "scripts/run/run-webOS.py",
           "--release"
         ]
       },
@@ -280,10 +282,12 @@
         "12 TEST - Cloud Native",
         "13 TEST - Cloud Web",
         "14 TEST - Desktop",
-        "15 TEST - Web"
+        "15 TEST - Web",
+        "16 TEST - Android (Linux)",
+        "17 TEST - Android tools (Linux)"
       ],
       "dependsOrder": "sequence",
-      "detail": "Esegue in sequenza validazione configurazione VS Code e test del runner, test Rust, suite desktop prevista per il sistema operativo corrente e test E2E Web con Playwright. Su Linux include anche manifest, format, Native check, logging, storage e shell. Non include il controllo di compilazione Native autonomo nella task 20.",
+      "detail": "Esegue in sequenza validazione VS Code, test Rust, suite desktop/Web e i target Android applicativo e strumenti su Linux. Le verifiche Android risultano BLOCKED se manca un prerequisito e SKIP sugli host non Linux. Su Linux include manifest, format, Native check, logging, storage e shell.",
       "problemMatcher": [],
       "group": "test"
     },
@@ -318,6 +322,10 @@
       "linux": {
         "options": {
           "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "panel": "shared",
+          "clear": false
         }
       },
       "problemMatcher": [
@@ -360,6 +368,10 @@
       "linux": {
         "options": {
           "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "panel": "shared",
+          "clear": false
         }
       },
       "detail": "Test Cloud Native con output essenziale; usare --verbose per la diagnostica completa.",
@@ -399,6 +411,10 @@
       "linux": {
         "options": {
           "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "panel": "shared",
+          "clear": false
         }
       },
       "detail": "Test Cloud Web con output essenziale; usare --verbose per la diagnostica completa.",
@@ -413,7 +429,7 @@
         "--step",
         "native-ui-e2e"
       ],
-      "detail": "Esegue la suite completa dei test desktop prevista per il sistema operativo corrente: linux-desktop su Linux e UI E2E Native Desktop su Windows.",
+      "detail": "Esegue la UI E2E Native Desktop su Linux, Windows e macOS; su Linux esegue il target desktop completo.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -441,6 +457,21 @@
           "scripts/test/test-suite.py",
           "--target",
           "linux-desktop"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "panel": "shared",
+          "clear": false
+        }
+      },
+      "osx": {
+        "command": "python3",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--step",
+          "native-ui-e2e"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
@@ -487,8 +518,124 @@
         ],
         "options": {
           "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "panel": "shared",
+          "clear": false
         }
       }
+    },
+    {
+      "label": "16 TEST - Android (Linux)",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "scripts/test/test-suite.py",
+        "--target",
+        "android"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "python",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--target",
+          "android"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "osx": {
+        "command": "python3",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--target",
+          "android"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "linux": {
+        "command": "python3",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--target",
+          "android"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": false,
+          "focus": true,
+          "close": false
+        }
+      },
+      "problemMatcher": [],
+      "group": "test",
+      "detail": "Suite Android applicativa: bridge, build/installazione, UI E2E, smoke test e probe. Eseguibile su Linux con AVD disponibile; il runner registra BLOCKED se manca un prerequisito e SKIP sugli host non Linux."
+    },
+    {
+      "label": "17 TEST - Android tools (Linux)",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "scripts/test/test-suite.py",
+        "--target",
+        "android-tools"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "python",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--target",
+          "android-tools"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "osx": {
+        "command": "python3",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--target",
+          "android-tools"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "linux": {
+        "command": "python3",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--target",
+          "android-tools"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "reveal": "always",
+          "panel": "shared",
+          "clear": false,
+          "focus": true,
+          "close": false
+        }
+      },
+      "problemMatcher": [],
+      "group": "test",
+      "detail": "Suite degli strumenti Android: AVD, lifecycle, app-process, build e integrazione Settings. Eseguibile su Linux con prerequisiti Android configurati; il runner registra BLOCKED se manca un prerequisito e SKIP sugli host non Linux."
     },
     {
       "label": "20 CONTROL - Check Native",
@@ -536,7 +683,7 @@
         "web",
         "android"
       ],
-      "detail": "Esegue controlli diagnostici iniziali, aggiorna i componenti gestiti da Ciao-GUI e ripete i controlli finali; non esegue aggiornamenti generali del sistema operativo.",
+      "detail": "Esegue controlli diagnostici iniziali, aggiorna i componenti gestiti da Ciao-GUI e ripete i controlli finali; su macOS usa l’updater Python dedicato. Non esegue aggiornamenti generali del sistema operativo.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -554,9 +701,9 @@
         }
       },
       "osx": {
-        "command": "bash",
+        "command": "python3",
         "args": [
-          "scripts/setup/update-environment-macos.sh"
+          "scripts/setup/update-environment-macos.py"
         ],
         "options": {
           "cwd": "${workspaceFolder}"

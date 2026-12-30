@@ -2,12 +2,21 @@
 """Coordina la preparazione del workspace Ciao-GUI all'apertura di VS Code."""
 from __future__ import annotations
 import argparse
+import os
+import platform
 import subprocess
 import sys
 from pathlib import Path
 from typing import Sequence
 
-STEPS = ("cleanup-macos-metadata.py", "setup-build.py")
+def steps_for_system(system: str | None = None) -> tuple[str, ...]:
+    """Seleziona i passaggi host-specifici del coordinatore workspace."""
+    current = system or platform.system()
+    if current == "Darwin":
+        return ("cleanup-macos-metadata.py", "setup-build.py")
+    if current in ("Linux", "Windows"):
+        return ("setup-build.py",)
+    raise RuntimeError(f"Sistema non supportato: {current}")
 
 def repository_root(script_file: str | Path = __file__) -> Path:
     root = Path(script_file).resolve().parents[2]
@@ -32,21 +41,27 @@ def wait_for_close(*, vscode: bool = False) -> None:
     except EOFError:
         pass
 
-def run_steps(root: Path, *, runner=None) -> int:
+def run_steps(root: Path, *, system: str | None = None, runner=None) -> int:
     if runner is None:
         runner = subprocess.run
+    steps = steps_for_system(system)
     setup_dir = root / "scripts" / "setup"
-    for index, filename in enumerate(STEPS, start=1):
+    for index, filename in enumerate(steps, start=1):
         script = setup_dir / filename
         try:
-            result = runner([sys.executable, str(script)], cwd=root, check=False)
+            environment = os.environ.copy()
+            environment["CIAO_GUI_STARTUP_STEP_INDEX"] = str(index)
+            environment["CIAO_GUI_STARTUP_STEP_COUNT"] = str(len(steps))
+            result = runner(
+                [sys.executable, str(script)], cwd=root, check=False, env=environment
+            )
         except OSError as error:
             print(f"ERRORE avvio {filename}: {error}", file=sys.stderr, flush=True)
-            print(f"[CIAO-GUI STARTUP] STEP {index}/2 FALLITO", file=sys.stderr, flush=True)
+            print(f"[CIAO-GUI STARTUP] STEP {index}/{len(steps)} FALLITO", file=sys.stderr, flush=True)
             return 1
         if result.returncode != 0:
             code = shell_exit_code(result.returncode)
-            print(f"[CIAO-GUI STARTUP] STEP {index}/2 FALLITO (exit code {code})", file=sys.stderr, flush=True)
+            print(f"[CIAO-GUI STARTUP] STEP {index}/{len(steps)} FALLITO (exit code {code})", file=sys.stderr, flush=True)
             return code
     return 0
 

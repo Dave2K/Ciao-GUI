@@ -27,7 +27,11 @@ def config_directory(home: str | Path | None = None) -> Path:
 
 def read_existing(path: Path) -> str:
     try:
-        return path.read_text(encoding="utf-8-sig").strip()
+        with path.open("r", encoding="utf-8", newline="") as stream:
+            value = stream.read()
+        # Bash command substitution rimuove soltanto i newline finali,
+        # senza eliminare spazi o BOM presenti nel contenuto.
+        return value.rstrip("\n")
     except FileNotFoundError:
         return ""
 
@@ -91,6 +95,8 @@ def configure(
     if (system or platform.system()) != "Darwin":
         raise ConfigurationError("Questo strumento è riservato a macOS.")
     app_dir = config_directory(home)
+    app_dir.mkdir(parents=True, exist_ok=True)
+    app_dir.chmod(0o700)
     id_path = app_dir / CLIENT_ID_NAME
     secret_path = app_dir / CLIENT_SECRET_NAME
     existing_id = read_existing(id_path)

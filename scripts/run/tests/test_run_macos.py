@@ -18,7 +18,7 @@ spec.loader.exec_module(launcher)
 class TestRunMacOS(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name) / "Ciao-GUI"
+        self.root = Path(self.temp.name).resolve() / "Ciao-GUI"
         self.root.mkdir()
         (self.root / "Cargo.lock").write_text("", encoding="utf-8")
         self.script = self.root / "scripts" / "run" / "run-macOS.py"

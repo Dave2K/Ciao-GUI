@@ -34,8 +34,48 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Sincronizza un branch remoto Ciao-GUI esclusivamente in fast-forward."
     )
-    parser.add_argument("-b", "--branch", default=DEFAULT_BRANCH)
-    return parser.parse_args(argv)
+    parser.add_argument("branch_positional", nargs="?", help="branch remoto da selezionare")
+    parser.add_argument("-b", "--branch", dest="branch_option", help="branch remoto (forma compatibile)")
+    args = parser.parse_args(argv)
+    if args.branch_positional and args.branch_option:
+        parser.error("specificare il branch una sola volta, come argomento posizionale oppure con --branch")
+    args.branch = args.branch_option or args.branch_positional or DEFAULT_BRANCH
+    return args
+
+
+def clear_terminal() -> None:
+    """Pulisce il terminale all'avvio, soltanto quando è interattivo."""
+    if not sys.stdout.isatty():
+        return
+    try:
+        subprocess.run(["clear"], check=False)
+    except OSError:
+        sys.stdout.write("\033[2J\033[H")
+        sys.stdout.flush()
+
+
+def pause_for_key_and_clear() -> None:
+    """Su terminali interattivi attende un tasto e pulisce lo schermo."""
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        return
+    try:
+        import termios
+        import tty
+
+        descriptor = sys.stdin.fileno()
+        terminal_settings = termios.tcgetattr(descriptor)
+    except (ImportError, OSError, AttributeError):
+        return
+
+    print("\nPremi un tasto per continuare...", end="", flush=True)
+    try:
+        tty.setcbreak(descriptor)
+        sys.stdin.read(1)
+    finally:
+        termios.tcsetattr(descriptor, termios.TCSADRAIN, terminal_settings)
+
+    print()
+    clear_terminal()
 
 
 def run(branch: str, script_path: Path) -> int:
@@ -115,10 +155,12 @@ def run(branch: str, script_path: Path) -> int:
     print("\n=== ULTIMI COMMIT ===")
     print(git(root, "log", "-3", "--oneline", "--decorate").stdout, end="")
     print("\nCHECK-PULL COMPLETATO")
+    pause_for_key_and_clear()
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
+    clear_terminal()
     args = parse_args(argv)
     try:
         return run(args.branch, Path(__file__))
@@ -128,6 +170,9 @@ def main(argv: list[str] | None = None) -> int:
     except OSError as error:
         print(f"\nERRORE: impossibile eseguire Git: {error}", file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        print("\nOperazione interrotta dall'utente.", file=sys.stderr)
+        return 130
 
 
 if __name__ == "__main__":

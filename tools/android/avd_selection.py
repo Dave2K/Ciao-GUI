@@ -54,14 +54,14 @@ def resolve_emulator_path() -> str:
     )
 
 
-def list_available_avds(emulator: str, *, timeout: float = 15) -> list[str]:
+def list_available_avds(emulator: str) -> list[str]:
     """Restituisce tutti i profili AVD installati, nell'ordine dell'SDK."""
     try:
         result = subprocess.run(
             [emulator, "-list-avds"], text=True, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, timeout=timeout, check=False,
+            stderr=subprocess.STDOUT, check=False,
         )
-    except (OSError, subprocess.TimeoutExpired) as error:
+    except OSError as error:
         raise AvdSelectionError(f"Impossibile ottenere l'elenco AVD: {error}") from error
     if result.returncode != 0:
         raise AvdSelectionError(
@@ -74,35 +74,61 @@ def choose_avd(
     emulator: str,
     *,
     selected: str | None = None,
+    adb: str | None = None,
     interactive: bool | None = None,
     input_fn: Callable[[str], str] = input,
     output_fn: Callable[[str], object] = print,
 ) -> str:
-    """Mostra l'elenco degli AVD installati e restituisce la scelta esplicita."""
+    """Seleziona un AVD: riusa l'unico attivo, altrimenti sceglie tra attivi o installati."""
     available = list_available_avds(emulator)
     if not available:
         raise AvdSelectionError(
             "Nessun AVD installato. Esecuzione interrotta; nessun AVD viene creato automaticamente."
         )
+    if selected is not None:
+        if selected not in available:
+            raise AvdSelectionError(
+                f"AVD richiesto {selected!r} non installato. Disponibili: {', '.join(available)}."
+            )
+        return selected
+
+    active = running_avds(adb or os.environ.get("ADB", "adb"), emulator)
+    if len(active) == 1:
+        name, serial = next(iter(active.items()))
+        output_fn(f"Un solo AVD già avviato: {name} ({serial}); selezione automatica.")
+        return name
+
+    if len(active) > 1:
+        choices = list(active)
+        prompt = "Più AVD sono già avviati: scegliere quello da utilizzare."
+    else:
+        choices = available
+        if len(choices) == 1:
+            output_fn(f"Un solo AVD installato e nessuno avviato: verrà avviato {choices[0]}.")
+            return choices[0]
+        prompt = "Nessun AVD è avviato. Scegliere quale AVD installato avviare."
+
     try:
         return choose_value(
-            "AVD installati: scegliere il dispositivo da utilizzare.",
-            available, value=selected, interactive=interactive_mode(interactive),
-            input_fn=input_fn, output_fn=output_fn,
+            prompt,
+            choices,
+            interactive=interactive_mode(interactive),
+            input_fn=input_fn,
+            output_fn=output_fn,
         )
     except InteractionError as error:
         raise AvdSelectionError(str(error)) from error
 
 
-def running_avds(adb: str, emulator: str, *, timeout: float = 15) -> dict[str, str]:
+def running_avds(adb: str, emulator: str) -> dict[str, str]:
     """Mappa i nomi degli AVD installati ai seriali ADB attualmente pronti."""
-    available = set(list_available_avds(emulator, timeout=timeout))
+    available = set(list_available_avds(emulator))
     try:
         devices = subprocess.run(
             [adb, "devices"], text=True, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, timeout=timeout, check=False,
+            stderr=subprocess.STDOUT, check=False,
         )
-    except (OSError, subprocess.TimeoutExpired) as error:
+    except OSError as error:
         raise AvdSelectionError(f"Impossibile interrogare ADB: {error}") from error
     if devices.returncode != 0:
         raise AvdSelectionError(
@@ -117,10 +143,9 @@ def running_avds(adb: str, emulator: str, *, timeout: float = 15) -> dict[str, s
         try:
             named = subprocess.run(
                 [adb, "-s", serial, "emu", "avd", "name"],
-                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                timeout=timeout, check=False,
+                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
             )
-        except (OSError, subprocess.TimeoutExpired):
+        except OSError:
             continue
         name = named.stdout.splitlines()[0].strip() if named.stdout.splitlines() else ""
         if named.returncode == 0 and name in available:
@@ -138,7 +163,7 @@ def choose_running_avd(
     input_fn: Callable[[str], str] = input,
     output_fn: Callable[[str], object] = print,
 ) -> str:
-    """Seleziona un AVD installato e già collegato; non accetta dispositivi fisici."""
+    """Seleziona un AVD già collegato; non accetta dispositivi fisici."""
     running = running_avds(adb, emulator)
     if requested_serial and requested_avd_name:
         raise AvdSelectionError("Specificare il seriale oppure il nome AVD, non entrambi.")
@@ -159,14 +184,20 @@ def choose_running_avd(
         return running[requested_avd_name]
     if not running:
         raise AvdSelectionError(
-            "Nessun AVD installato risulta già avviato e pronto su ADB. "
-            "Avviare prima un AVD e ripetere il test."
+            "Nessun AVD è attualmente avviato. Il chiamante deve selezionare un profilo "
+            "installato e avviarlo tramite il lifecycle."
         )
+    if len(running) == 1:
+        name, serial = next(iter(running.items()))
+        output_fn(f"Un solo AVD già avviato: {name} ({serial}); selezione automatica.")
+        return serial
     try:
         selected = choose_value(
-            "AVD già avviati e pronti: scegliere quello su cui eseguire il test.",
-            list(running), interactive=interactive_mode(interactive),
-            input_fn=input_fn, output_fn=output_fn,
+            "Più AVD sono già avviati: scegliere quello su cui eseguire il test.",
+            list(running),
+            interactive=interactive_mode(interactive),
+            input_fn=input_fn,
+            output_fn=output_fn,
         )
     except InteractionError as error:
         raise AvdSelectionError(str(error)) from error

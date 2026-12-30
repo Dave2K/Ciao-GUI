@@ -13,7 +13,10 @@ import shutil
 import shlex
 import stat
 import subprocess
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python minimo non ancora soddisfatto.
+    tomllib = None
 import sys
 import tempfile
 import urllib.error
@@ -27,9 +30,21 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path
+from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config, load_vscode_extensions, resolve_build_layout_path
 
 SILENT = False
+VERBOSE = False
+COLLECT_DIAGNOSTICS = True
+DIAGNOSTIC_ERRORS: list[str] = []
+DIAGNOSTIC_WARNINGS: list[str] = []
+SUMMARY_RESULTS: list[dict[str, str]] = []
+LAST_CHECK_RESULTS: list[dict[str, str]] = []
+ACTIVE_PHASE = "Configurazione e selezione target"
+ERROR_OUTPUT_PATTERN = re.compile(r"\b(?:error|errore|exception|traceback|fatal)\b", re.IGNORECASE)
+WARNING_OUTPUT_PATTERN = re.compile(
+    r"\b(?:warn(?:ing)?s?|avvis[oi]|attenzion[ei])\b|\b[a-z][a-z0-9_]*warning\b",
+    re.IGNORECASE,
+)
 SCRIPT_DIR = Path(__file__).resolve().parent
 PLATFORMS = ("linux",)
 ACTIVE_PROJECT_DOCUMENT: dict[str, Any] | None = None
@@ -41,41 +56,114 @@ class ConfigError(ValueError):
 
 
 def apply_shared_settings(project_document: dict[str, Any]) -> None:
-    """Carica i soli parametri condivisi che non sono versioni di release."""
-    environment = project_document.get("execution", {}).get("environment", {})
-    shared = environment.get("shared")
-    if not isinstance(shared, dict):
-        raise ConfigError("execution.environment.shared mancante o non valida.")
-    extensions = shared.get("vscode_extensions")
-    if not isinstance(extensions, list) or not all(
-        isinstance(item, str) and item.strip() for item in extensions
-    ):
-        raise ConfigError("execution.environment.shared.vscode_extensions deve essere un elenco di stringhe non vuote.")
+    """Carica il documento del progetto e le raccomandazioni VS Code canoniche."""
     global EXTENSIONS, ACTIVE_PROJECT_DOCUMENT
     ACTIVE_PROJECT_DOCUMENT = project_document
-    EXTENSIONS = tuple(extensions)
+    EXTENSIONS = load_vscode_extensions(ROOT)
 
 class OperationError(RuntimeError):
     pass
 
 
+def collect_diagnostics(output: str) -> None:
+    """Conserva errori e warning da mostrare nel riepilogo essenziale."""
+    if SILENT or VERBOSE or not COLLECT_DIAGNOSTICS:
+        return
+    for raw_line in output.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if ERROR_OUTPUT_PATTERN.search(line) and line not in DIAGNOSTIC_ERRORS:
+            DIAGNOSTIC_ERRORS.append(line)
+        elif WARNING_OUTPUT_PATTERN.search(line) and line not in DIAGNOSTIC_WARNINGS:
+            DIAGNOSTIC_WARNINGS.append(line)
+
+
+def add_summary_result(name: str, status: str, detail: str | None = None) -> None:
+    item = {"name": name, "status": status}
+    if detail:
+        item["detail"] = detail
+    SUMMARY_RESULTS.append(item)
+
+
+def emit_summary() -> None:
+    """Riepiloga i controlli realmente eseguiti e le diagnostiche residue."""
+    if SILENT:
+        return
+    print("\n===== RIEPILOGO UPDATE-ENVIRONMENT =====")
+    if not VERBOSE:
+        if DIAGNOSTIC_ERRORS:
+            print("ERRORI:")
+            for line in DIAGNOSTIC_ERRORS:
+                print(f"[ERROR] {line}")
+        if DIAGNOSTIC_WARNINGS:
+            print("WARNING:")
+            for line in DIAGNOSTIC_WARNINGS:
+                print(f"[WARNING] {line}")
+
+    for status in ("FAIL", "BLOCKED", "PASS", "SKIP"):
+        for item in SUMMARY_RESULTS:
+            if item["status"] != status:
+                continue
+            detail = f" — {item['detail']}" if item.get("detail") else ""
+            print(f"[{status}] {item['name']}{detail}")
+
+    counts = {
+        status: sum(item["status"] == status for item in SUMMARY_RESULTS)
+        for status in ("PASS", "FAIL", "BLOCKED", "SKIP")
+    }
+    print(" ".join(f"{key}={value}" for key, value in counts.items()))
+
+
 def command(args: Sequence[str], *, cwd: Path = ROOT, capture: bool = True,
+            capture_stderr: bool = False, display_captured_output: bool = True,
             check: bool = True, input_text: str | None = None,
             timeout: int | None = None) -> subprocess.CompletedProcess[str]:
+    arguments = [str(value) for value in args]
+    is_sudo = bool(arguments) and Path(arguments[0]).name == "sudo"
+    if capture:
+        stdout_target = subprocess.PIPE
+        stderr_target = subprocess.PIPE if capture_stderr else subprocess.STDOUT
+    elif SILENT:
+        stdout_target = stderr_target = subprocess.DEVNULL
+    elif VERBOSE:
+        stdout_target = stderr_target = None
+    else:
+        stdout_target = subprocess.PIPE
+        # sudo may prompt for a password: keep its stderr visible.
+        stderr_target = None if is_sudo else subprocess.PIPE
+
     try:
         result = subprocess.run(
-            [str(value) for value in args], cwd=cwd, text=True,
-            stdout=subprocess.PIPE if capture else (subprocess.DEVNULL if SILENT else None),
-            stderr=subprocess.STDOUT if capture else (subprocess.DEVNULL if SILENT else None),
+            arguments, cwd=cwd, text=True,
+            stdout=stdout_target, stderr=stderr_target,
             input=input_text, check=False, timeout=timeout,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
-        raise OperationError(f"Impossibile eseguire {' '.join(map(str, args))}: {error}") from error
-    if check and result.returncode:
-        output = (result.stdout or "").strip()
-        raise OperationError(output or f"Comando terminato con exit code {result.returncode}: {' '.join(map(str, args))}")
-    return result
+        raise OperationError(f"Impossibile eseguire {' '.join(arguments)}: {error}") from error
 
+    if capture and VERBOSE and display_captured_output:
+        if isinstance(result.stdout, str) and result.stdout:
+            sys.stdout.write(result.stdout)
+            sys.stdout.flush()
+        if isinstance(result.stderr, str) and result.stderr:
+            sys.stderr.write(result.stderr)
+            sys.stderr.flush()
+    elif not SILENT and not VERBOSE:
+        if isinstance(result.stdout, str):
+            collect_diagnostics(result.stdout)
+        if isinstance(result.stderr, str):
+            collect_diagnostics(result.stderr)
+
+    if check and result.returncode:
+        output = "\n".join(
+            value.strip() for value in (result.stdout, result.stderr)
+            if isinstance(value, str) and value.strip()
+        )
+        raise OperationError(
+            output or f"Comando terminato con exit code {result.returncode}: {' '.join(arguments)}"
+        )
+    return result
 
 def has(name: str) -> bool:
     return shutil.which(name) is not None
@@ -89,9 +177,12 @@ def require(name: str) -> str:
 
 
 def say(message: str = "") -> None:
-    if not SILENT:
+    if SILENT:
+        return
+    if VERBOSE:
         print(message, flush=True)
-
+    else:
+        collect_diagnostics(message)
 
 def section(title: str) -> None:
     say(f"\n==== {title} ====")
@@ -106,13 +197,17 @@ def version_tuple(value: str) -> tuple[int, ...] | None:
     return parts + ((int(extension),) if extension else ())
 
 
-def check_python() -> tuple[int, int, int] | None:
+def check_python(minimum_version: str) -> tuple[int, int, int] | None:
     section("Python per gli script di test")
-    version = sys.version_info[:3]
-    if version >= (3, 11, 0):
-        say(f"[OK] Python {'.'.join(map(str, version))} (richiesto >= 3.11)")
-        return version
-    say(f"[ERRORE] Python {'.'.join(map(str, version))}: richiesto >= 3.11")
+    if not isinstance(minimum_version, str) or re.fullmatch(r"\d+(?:\.\d+){1,2}", minimum_version) is None:
+        raise ConfigError("common.executables.python.minimum_version deve essere una versione major.minor[.patch].")
+    required = tuple(int(part) for part in minimum_version.split("."))
+    version = tuple(sys.version_info[:len(required)])
+    version_text = ".".join(map(str, sys.version_info[:3]))
+    if version >= required:
+        say(f"[OK] Python {version_text} (richiesto >= {minimum_version})")
+        return tuple(sys.version_info[:3])
+    say(f"[ERRORE] Python {version_text}: richiesto >= {minimum_version}")
     return None
 
 
@@ -130,12 +225,24 @@ def configured_project_path(value: Any, label: str) -> Path:
     return resolved
 
 
-def check_playwright(config: dict[str, Any]) -> bool:
+def check_playwright(config: dict[str, Any]) -> bool | None:
+    """Verifica Playwright nel Python globale e i browser nella cache utente.
+
+    Restituisce None quando pip non è disponibile e il controllo non è eseguibile.
+    """
     section("Playwright e Chromium per Web E2E")
     if not isinstance(config, dict):
         raise ConfigError("Configurazione Playwright mancante o non valida.")
-    virtualenv = configured_project_path(config.get("virtualenv"), "playwright.virtualenv")
-    python = virtualenv / "bin/python"
+
+    minimum = config.get("python_minimum")
+    if not isinstance(minimum, str) or re.fullmatch(r"\d+(?:\.\d+){1,2}", minimum) is None:
+        raise ConfigError("playwright.python_minimum non è una versione valida.")
+    required = tuple(int(part) for part in minimum.split("."))
+    if tuple(sys.version_info[:len(required)]) < required:
+        say(f"[AVVISO] Python globale inferiore al minimo Playwright {minimum}")
+        return False
+
+    python = Path(sys.executable)
     browsers = config.get("browsers")
     packages = config.get("packages")
     if not isinstance(browsers, list) or not browsers or not all(
@@ -146,23 +253,37 @@ def check_playwright(config: dict[str, Any]) -> bool:
         isinstance(item, str) and item.strip() for item in packages
     ):
         raise ConfigError("playwright.packages deve essere un elenco non vuoto di stringhe.")
-    if not python.is_file():
-        say(f"[AVVISO] Virtualenv E2E non trovato: {python}")
-        return False
-    result = command([python, "-m", "pip", "show", *packages], check=False)
+
+    pip_result = command(
+        [python, "-m", "pip", "--version"],
+        check=False,
+        display_captured_output=False,
+    )
+    if pip_result.returncode:
+        say(f"[BLOCCATO] Impossibile verificare Playwright: pip non disponibile nell'interprete globale {python}")
+        return None
+    say(f"[OK] pip disponibile: {(pip_result.stdout or '').strip()}")
+
+    result = command(
+        [python, "-m", "pip", "show", *packages],
+        check=False,
+        display_captured_output=False,
+    )
     if result.returncode:
-        say("[AVVISO] Pacchetti Playwright mancanti nel virtualenv E2E")
+        say("[AVVISO] Pacchetti Playwright mancanti nel site-packages utente del Python globale")
         return False
     dry = command([python, "-m", "playwright", "install", "--dry-run", *browsers], check=False)
     listing = command([python, "-m", "playwright", "install", "--list"], check=False)
     expected = re.findall(r"^\s*Install location:\s*(.+?)\s*$", dry.stdout or "", re.M)
     listed = set(re.findall(r"(/[\w./-]+)", listing.stdout or ""))
-    missing = [os.path.normpath(item) for item in expected
-               if os.path.normpath(item) not in listed or not Path(item).is_dir()]
+    missing = [
+        os.path.normpath(item) for item in expected
+        if os.path.normpath(item) not in listed or not Path(item).is_dir()
+    ]
     if dry.returncode == 0 and listing.returncode == 0 and expected and not missing:
         say(f"[OK] Playwright e {len(expected)} revisioni/componenti browser presenti")
         return True
-    say("[AVVISO] Revisioni browser/componenti ausiliari mancanti o non coerenti")
+    say("[AVVISO] Revisioni Chromium/componenti ausiliari Playwright mancanti o non coerenti")
     return False
 
 
@@ -170,6 +291,8 @@ def cargo_minimum_rust_version() -> tuple[int, ...] | None:
     cargo_manifest = ROOT / "Cargo.toml"
     if not cargo_manifest.is_file():
         return None
+    if tomllib is None:
+        raise ConfigError("Interprete Python privo del modulo tomllib; controllare il minimo dichiarato in project.json.")
     try:
         document = tomllib.loads(cargo_manifest.read_text(encoding="utf-8"))
         value = document["workspace"]["package"]["rust-version"]
@@ -181,13 +304,46 @@ def cargo_minimum_rust_version() -> tuple[int, ...] | None:
     return parsed
 
 
-def check_rust(*, strict: bool = False, check_components: bool, check_trunk: bool, check_vscode: bool, rust_targets: Sequence[str], trunk_minimum_version: str | None = None) -> bool:
+def rustup_toolchain_matches(active: str, expected: str) -> bool:
+    """Confronta il canale configurato evitando falsi positivi come stable/unstable."""
+    if not isinstance(active, str) or not isinstance(expected, str) or not expected.strip():
+        return False
+    actual = active.strip().split(maxsplit=1)[0] if active.strip() else ""
+    return actual == expected or actual.startswith(expected + "-")
+
+
+def check_rust(
+    *,
+    strict: bool = False,
+    check_components: bool,
+    check_trunk: bool,
+    check_vscode: bool,
+    rust_targets: Sequence[str],
+    rust_toolchain: str | None = None,
+    rust_components: Sequence[str] = (),
+    trunk_minimum_version: str | None = None,
+) -> bool:
     section("Git, Rust e workspace")
     ok = True
-    for name in ("git", "rustup", "cargo", "rustc"):
+    for name in ("git", "rustup"):
         if has(name):
             result = command([name, "--version"], check=False)
             say(f"[OK] {result.stdout.strip().splitlines()[0]}" if result.stdout else f"[AVVISO] Versione {name} non leggibile")
+        else:
+            say(f"[ERRORE] {name} non trovato")
+            ok = False
+    if not isinstance(rust_toolchain, str) or not rust_toolchain.strip():
+        raise ConfigError("common.components.rust.toolchain deve essere dichiarata per verificare Rust.")
+    for name in ("cargo", "rustc"):
+        if has(name):
+            result = command([name, f"+{rust_toolchain}", "--version"], check=False)
+            say(
+                f"[OK] {result.stdout.strip().splitlines()[0]}"
+                if result.returncode == 0 and result.stdout
+                else f"[ERRORE] Versione {name} +{rust_toolchain} non leggibile"
+            )
+            if result.returncode:
+                ok = False
         else:
             say(f"[ERRORE] {name} non trovato")
             ok = False
@@ -195,18 +351,25 @@ def check_rust(*, strict: bool = False, check_components: bool, check_trunk: boo
         say("[ERRORE] Cargo.toml o Cargo.lock non trovato nella root")
         ok = False
     elif has("cargo"):
-        metadata = command(["cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"], check=False)
+        metadata = command([
+            "cargo", f"+{rust_toolchain}", "metadata", "--locked", "--no-deps", "--format-version", "1",
+        ], check=False, display_captured_output=False)
         if metadata.returncode:
-            say("[ERRORE] cargo metadata --locked non riuscito")
+            say(f"[ERRORE] cargo +{rust_toolchain} metadata --locked non riuscito")
             ok = False
         else:
-            say("[OK] Workspace Cargo/Cargo.lock coerenti")
-    minimum_rust = cargo_minimum_rust_version()
-    if minimum_rust is None:
+            say(f"[OK] Workspace Cargo/Cargo.lock coerenti con {rust_toolchain}")
+    try:
+        minimum_rust = cargo_minimum_rust_version()
+    except ConfigError as error:
+        say(f"[ERRORE] {error}")
+        minimum_rust = None
+        ok = False
+    if minimum_rust is None and tomllib is not None:
         say("[ERRORE] MSRV non dichiarata in Cargo.toml workspace.package.rust-version")
         ok = False
     if has("rustc"):
-        rust_version = command(["rustc", "--version"], check=False).stdout.strip()
+        rust_version = command(["rustc", f"+{rust_toolchain}", "--version"], check=False).stdout.strip()
         found = version_tuple(rust_version)
         if found and minimum_rust and found >= minimum_rust:
             say(f"[OK] {rust_version} (richiesto >= {'.'.join(map(str, minimum_rust))})")
@@ -214,21 +377,40 @@ def check_rust(*, strict: bool = False, check_components: bool, check_trunk: boo
             required = ".".join(map(str, minimum_rust)) if minimum_rust else "non dichiarata"
             say(f"[ERRORE] {rust_version or 'rustc non disponibile'}: richiesto >= {required}")
             ok = False
-    if has("rustup"):
-        active = command(["rustup", "show", "active-toolchain"], check=False).stdout.strip()
-        say(f"[OK] Toolchain attiva: {active}" if "stable" in active else f"[AVVISO] Toolchain attiva non stable: {active or 'non rilevata'}")
+    if has("rustup") and rust_toolchain:
+        active_result = command(["rustup", "show", "active-toolchain"], check=False)
+        active = active_result.stdout.strip()
+        toolchain_ok = active_result.returncode == 0 and rustup_toolchain_matches(active, rust_toolchain)
+        say(
+            f"[OK] Toolchain {rust_toolchain} attiva: {active}"
+            if toolchain_ok else
+            f"[AVVISO] Toolchain attiva diversa da {rust_toolchain}: {active or 'non rilevata'}"
+        )
+        ok = ok and (toolchain_ok or not strict)
         if check_components:
-            components = command(["rustup", "component", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
-            for item in ("rustfmt", "clippy"):
-                present = any(line.startswith(item + "-") for line in components)
+            if not rust_components:
+                raise ConfigError("common.components.rust.items deve dichiarare i componenti Rust richiesti.")
+            components_result = command([
+                "rustup", "component", "list", "--toolchain", rust_toolchain, "--installed",
+            ], check=False)
+            components = components_result.stdout.splitlines()
+            for item in rust_components:
+                present = components_result.returncode == 0 and any(
+                    line.startswith(item + "-") for line in components
+                )
                 say(f"[OK] {item} installato" if present else f"[AVVISO] {item} mancante")
                 ok = ok and (present or not strict)
         if rust_targets:
-            installed = command(["rustup", "target", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
+            targets_result = command([
+                "rustup", "target", "list", "--toolchain", rust_toolchain, "--installed",
+            ], check=False)
+            installed = targets_result.stdout.splitlines()
             for target in rust_targets:
-                present = target in installed
+                present = targets_result.returncode == 0 and target in installed
                 say(f"[OK] Target Rust {target}" if present else f"[AVVISO] Target Rust {target} mancante")
                 ok = ok and (present or not strict)
+    elif check_components or rust_targets:
+        raise ConfigError("common.components.rust.toolchain deve essere dichiarata per verificare componenti o target Rust.")
     if check_trunk:
         if not isinstance(trunk_minimum_version, str) or version_tuple(trunk_minimum_version) is None:
             raise ConfigError("trunk.minimum_version deve essere dichiarata in project.json.")
@@ -350,8 +532,32 @@ def gradle_release_metadata() -> dict[str, str]:
     return {"version": version, "download_url": download_url, "checksum": checksum}
 
 
-def check_linux(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str], check_android_sdk: bool, check_gradle: bool, gradle_module: dict[str, Any] | None = None) -> bool:
+def jdk_versions_compatible(java_major: int, javac_major: int, minimum_major: int) -> bool:
+    """Richiede java/javac coerenti e non inferiori al minimo configurato."""
+    return (
+        java_major >= minimum_major
+        and javac_major >= minimum_major
+        and java_major == javac_major
+    )
+
+
+def check_linux(
+    *,
+    strict: bool = False,
+    selected_targets: set[str],
+    apt_packages: Sequence[str],
+    check_android_sdk: bool,
+    check_gradle: bool,
+    gradle_module: dict[str, Any] | None = None,
+    jdk_minimum_major: int | None = None,
+) -> bool:
     section("Integrità Linux")
+    if check_android_sdk and (
+        isinstance(jdk_minimum_major, bool)
+        or not isinstance(jdk_minimum_major, int)
+        or jdk_minimum_major < 1
+    ):
+        raise ConfigError("android.sdk.jdk.minimum_major_version deve essere un intero positivo.")
     errors = 0
     issue = "ERRORE" if strict else "AVVISO"
     if has("dpkg"):
@@ -359,11 +565,18 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
         say("[OK] dpkg senza pacchetti incompleti" if not audit else f"[ERRORE] dpkg: {audit}")
         errors += bool(audit)
     if has("apt-get"):
-        result = command(["apt-get", "check"], check=False)
-        if result.returncode and os.geteuid() != 0 and has("sudo"):
+        is_root = os.geteuid() == 0
+        if is_root:
+            result = command(["apt-get", "check"], check=False)
+        elif has("sudo"):
             result = command(["sudo", "-n", "apt-get", "check"], check=False)
-        say("[OK] APT dipendenze coerenti" if result.returncode == 0 else "[AVVISO] Controllo APT non verificabile o dipendenze non coerenti")
-        errors += result.returncode != 0 and os.geteuid() == 0
+        else:
+            result = None
+        if result is None:
+            say("[AVVISO] Controllo APT non eseguito: privilegi amministrativi non disponibili")
+        else:
+            say("[OK] APT dipendenze coerenti" if result.returncode == 0 else "[AVVISO] Controllo APT non verificabile o dipendenze non coerenti")
+            errors += result.returncode != 0 and is_root
     if has("systemctl"):
         failed = command(["systemctl", "--failed", "--no-legend", "--plain"], check=False)
         if failed.returncode == 0:
@@ -376,7 +589,8 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
     missing = []
     if has("dpkg-query"):
         missing = [name for name in packages if command(
-            ["dpkg-query", "-W", "-f=${db:Status-Status}", name], check=False
+            ["dpkg-query", "-W", "-f=${db:Status-Status}", name],
+            check=False, display_captured_output=False,
         ).stdout.strip() != "installed"]
     else:
         missing = list(packages)
@@ -428,11 +642,15 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
             javac_match = re.search(r"javac ([0-9]+)", jcv)
             java_major = int(java_match.group(1)) if java_match else 0
             javac_major = int(javac_match.group(1)) if javac_match else 0
-            jdk_ok = java_major >= 17 and javac_major >= 17 and java_major == javac_major
-            say(f"[OK] JDK {java_major} (minimo 17)" if jdk_ok else f"[{issue}] JDK non conforme: java {java_major}, javac {javac_major}; minimo 17")
+            jdk_ok = jdk_versions_compatible(java_major, javac_major, jdk_minimum_major)
+            say(
+                f"[OK] JDK {java_major} (minimo {jdk_minimum_major})"
+                if jdk_ok else
+                f"[{issue}] JDK non conforme: java {java_major}, javac {javac_major}; minimo {jdk_minimum_major}"
+            )
             errors += not jdk_ok and strict
         else:
-            say(f"[{issue}] JDK non trovato: servono java e javac (minimo 17)")
+            say(f"[{issue}] JDK non trovato: servono java e javac (minimo {jdk_minimum_major})")
             errors += strict
         avd_home = configured_avd_home()
         avd_names = installed_avd_names(sdk)
@@ -549,12 +767,44 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     if platform.system() != "Linux":
         say("[ERRORE] Questa implementazione è destinata a Linux")
         return False
-    python_ok = check_python() is not None
+    executables_module = next(
+        (module for group, name, module in selected_modules if group == "common" and name == "executables"),
+        None,
+    )
+    if executables_module is None:
+        raise ConfigError("common.executables non selezionato: minimo Python non verificabile.")
+    python_config = required_config_object(
+        executables_module, "python", "common.executables.python"
+    )
+    python_minimum = python_config.get("minimum_version")
+    if not isinstance(python_minimum, str) or re.fullmatch(
+        r"\d+(?:\.\d+){1,2}", python_minimum
+    ) is None:
+        raise ConfigError("common.executables.python.minimum_version non valido o mancante.")
+    python_ok = check_python(python_minimum) is not None
     check_components = False
     check_vscode = any(group == "common" and name == "vscode" for group, name, _ in selected_modules)
     check_trunk = False
     check_playwright_required = False
-    check_android_sdk = any(group == "android" and name == "sdk" for group, name, _ in selected_modules)
+    rust_toolchain: str | None = None
+    rust_components: tuple[str, ...] = ()
+    sdk_module = next(
+        (module for group, name, module in selected_modules if group == "android" and name == "sdk"),
+        None,
+    )
+    check_android_sdk = sdk_module is not None
+    jdk_minimum_major = None
+    if sdk_module is not None:
+        jdk_config = required_config_object(sdk_module, "jdk", "android.sdk.jdk")
+        jdk_minimum_major = jdk_config.get("minimum_major_version")
+        if (
+            isinstance(jdk_minimum_major, bool)
+            or not isinstance(jdk_minimum_major, int)
+            or jdk_minimum_major < 1
+        ):
+            raise ConfigError(
+                "android.sdk.jdk.minimum_major_version deve essere un intero positivo."
+            )
     gradle_module = next(
         (module for group, name, module in selected_modules if group == "android" and name == "gradle"),
         None,
@@ -567,6 +817,24 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
         if group == "common" and name == "components":
             rust = required_config_object(module, "rust", "common.components.rust")
             check_components = rust.get("enabled", True)
+            rust_toolchain = rust.get("toolchain")
+            update_config = rust.get("update", {})
+            raw_components = rust.get(
+                "components",
+                update_config.get("components", rust.get("items", []))
+                if isinstance(update_config, dict) else rust.get("items", []),
+            )
+            if not isinstance(raw_components, list) or not all(
+                isinstance(item, str) and item.strip() for item in raw_components
+            ):
+                raise ConfigError("common.components.rust.items deve essere un elenco di stringhe.")
+            rust_components = tuple(raw_components)
+            if check_components and (
+                not isinstance(rust_toolchain, str) or not rust_toolchain.strip() or not rust_components
+            ):
+                raise ConfigError(
+                    "common.components.rust deve dichiarare toolchain e items per la diagnostica Rust."
+                )
         elif group == "web" and name == "cargo":
             trunk_config = required_config_object(module, "trunk", "web.cargo.trunk")
             check_trunk = trunk_config.get("enabled", True)
@@ -578,17 +846,46 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     linux_ok = check_linux(
         strict=strict, selected_targets=selected_targets, apt_packages=apt_packages,
         check_android_sdk=check_android_sdk, check_gradle=check_gradle,
-        gradle_module=gradle_module,
+        gradle_module=gradle_module, jdk_minimum_major=jdk_minimum_major,
     )
     playwright_ok = check_playwright(playwright_config) if check_playwright_required else True
     rust_ok = check_rust(
         strict=strict, check_components=check_components, check_trunk=check_trunk,
         check_vscode=check_vscode, rust_targets=rust_targets,
+        rust_toolchain=rust_toolchain, rust_components=rust_components,
         trunk_minimum_version=trunk_config.get("minimum_version") if trunk_config else None,
     )
-    say("\n==== Riepilogo controllo ambiente ====")
-    say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
-    return python_ok and linux_ok and rust_ok and (playwright_ok if strict and "web" in selected_targets else True)
+    global LAST_CHECK_RESULTS
+    playwright_status = (
+        "SKIP" if not check_playwright_required
+        else "PASS" if playwright_ok is True
+        else "BLOCKED" if playwright_ok is None
+        else "FAIL"
+    )
+    playwright_result = {
+        "name": "Playwright e Chromium",
+        "status": playwright_status,
+    }
+    if playwright_status == "BLOCKED":
+        playwright_result["detail"] = f"pip non disponibile nell'interprete globale {sys.executable}"
+
+    LAST_CHECK_RESULTS = [
+        {"name": "Versione minima Python", "status": "PASS" if python_ok else "FAIL"},
+        {"name": "Integrità Linux e prerequisiti selezionati", "status": "PASS" if linux_ok else "FAIL"},
+        playwright_result,
+        {"name": "Rust, toolchain e workspace", "status": "PASS" if rust_ok else "FAIL"},
+    ]
+    if VERBOSE:
+        playwright_label = (
+            "SKIP" if not check_playwright_required
+            else "OK" if playwright_ok is True
+            else "BLOCKED" if playwright_ok is None
+            else "ERROR"
+        )
+        say("\n==== Riepilogo controllo ambiente ====")
+        say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {playwright_label} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
+    playwright_check_ok = playwright_ok is True if strict and "web" in selected_targets else True
+    return python_ok and linux_ok and rust_ok and playwright_check_ok
 
 
 def resolve_target_order(targets: dict[str, Any]) -> tuple[str, ...]:
@@ -678,6 +975,8 @@ def validate_config(config: dict[str, Any]) -> dict[str, tuple[str, ...]]:
             if not isinstance(modules[name], dict):
                 raise ConfigError(f"platform.linux.targets.{target}.modules.{name} deve essere un oggetto.")
             validate_enabled(modules[name], f"{target}.{name}")
+            if target == "common" and name == "apt" and modules[name].get("enabled", True):
+                configured_apt_update_command(modules[name])
         result[target] = tuple(names)
     return result
 
@@ -715,17 +1014,18 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--platform", required=True, choices=PLATFORMS)
     parser.add_argument("--target", required=True, nargs="+", metavar="TARGET")
     add_config_argument(parser)
-    parser.add_argument("--silent", action="store_true")
+    output_group = parser.add_mutually_exclusive_group()
+    output_group.add_argument("--verbose", action="store_true", help="mostra l'output completo dei controlli e dei comandi.")
+    output_group.add_argument("--silent", action="store_true", help="sopprime l'output, incluso il riepilogo.")
     parser.add_argument("--check-only", action="store_true", help="esegue soltanto la diagnostica")
     return parser.parse_args(argv)
 
-
-def apt_install(packages: Sequence[str]) -> None:
+def apt_install(packages: Sequence[str], *, update_command: Sequence[str]) -> None:
     if not packages:
         return
     require("apt-get")
     require("sudo")
-    command(["sudo", "apt-get", "update"], capture=False)
+    command(list(update_command), capture=False)
     command(["sudo", "apt-get", "install", "-y", "--no-install-recommends", *packages], capture=False)
 
 
@@ -755,22 +1055,76 @@ def ensure_rustup(module: dict[str, Any]) -> None:
         command(["sh", "-s", "--", *arguments], capture=False, input_text=installer)
         if not has("rustup"):
             raise OperationError("Installazione Rustup terminata, ma rustup non è disponibile in ~/.cargo/bin.")
-    command(["rustup", "self", "update"], capture=False)
 
+    update = module.get("update")
+    if not isinstance(update, dict):
+        raise ConfigError("rust.update deve essere dichiarato in project.json.")
+    commands = update.get("commands")
+    if commands is None:
+        single = update.get("command")
+        commands = [single] if isinstance(single, str) else None
+    if not isinstance(commands, list) or not commands or not all(
+        isinstance(item, str) and item.strip() for item in commands
+    ):
+        raise ConfigError("rust.update.command(s) deve contenere almeno un comando valido.")
+    run_configured_commands(commands, "rust.update")
 
-def update_rust(targets: Sequence[str], *, update_toolchain: bool = False) -> None:
+def update_rust(
+    module: dict[str, Any],
+    *,
+    default_toolchain: str | None = None,
+) -> None:
     require("rustup")
-    if update_toolchain:
-        command(["rustup", "update", "stable"], capture=False)
-        installed_components = command(["rustup", "component", "list", "--toolchain", "stable", "--installed"]).stdout
-        for component in ("rustfmt", "clippy"):
-            if not any(line.startswith(component + "-") for line in installed_components.splitlines()):
-                command(["rustup", "component", "add", "--toolchain", "stable", component], capture=False)
-    installed_targets = command(["rustup", "target", "list", "--toolchain", "stable", "--installed"]).stdout.splitlines()
-    missing = [target for target in targets if target not in installed_targets]
-    if missing:
-        command(["rustup", "target", "add", "--toolchain", "stable", *missing], capture=False)
+    toolchain = module.get("toolchain") or default_toolchain
+    if not isinstance(toolchain, str) or not toolchain.strip():
+        raise ConfigError("rust.toolchain deve essere dichiarato o ereditato dal modulo comune.")
 
+    update = module.get("update", {})
+    if not isinstance(update, dict):
+        raise ConfigError("rust.update deve essere un oggetto.")
+    update_commands = update.get("commands")
+    if update_commands is None:
+        single = update.get("command")
+        update_commands = [single] if isinstance(single, str) else []
+    if not isinstance(update_commands, list) or not all(
+        isinstance(item, str) and item.strip() for item in update_commands
+    ):
+        raise ConfigError("rust.update.command(s) deve contenere stringhe valide.")
+    run_configured_commands(update_commands, "rust.update")
+
+    components = module.get("components", update.get("components", module.get("items", [])))
+    targets = module.get("targets", update.get("targets", []))
+    if not isinstance(components, list) or not all(
+        isinstance(item, str) and item.strip() for item in components
+    ):
+        raise ConfigError("rust.components deve essere un elenco di stringhe.")
+    if not isinstance(targets, list) or not all(
+        isinstance(item, str) and item.strip() for item in targets
+    ):
+        raise ConfigError("rust.targets deve essere un elenco di stringhe.")
+
+    if components:
+        installed_components = command([
+            "rustup", "component", "list", "--toolchain", toolchain, "--installed",
+        ]).stdout
+        installed_names = {
+            line.split("-", 1)[0] for line in installed_components.splitlines() if line.strip()
+        }
+        missing_components = [item for item in components if item not in installed_names]
+        if missing_components:
+            command([
+                "rustup", "component", "add", "--toolchain", toolchain, *missing_components,
+            ], capture=False)
+
+    if targets:
+        installed_targets = command([
+            "rustup", "target", "list", "--toolchain", toolchain, "--installed",
+        ]).stdout.splitlines()
+        missing_targets = [target for target in targets if target not in installed_targets]
+        if missing_targets:
+            command([
+                "rustup", "target", "add", "--toolchain", toolchain, *missing_targets,
+            ], capture=False)
 
 def update_trunk(config: dict[str, Any]) -> None:
     install = config.get("install", {})
@@ -783,30 +1137,147 @@ def update_trunk(config: dict[str, Any]) -> None:
     command(arguments, capture=False)
 
 
+def _normalize_package_name(value: str) -> str:
+    return re.sub(r"[-_.]+", "-", value).casefold()
+
+
+def _playwright_pip_inventory(python: Path) -> tuple[set[str], set[str]]:
+    # pip può scrivere warning/notifiche su stderr: non unirli al payload JSON su stdout.
+    installed_result = command(
+        [python, "-m", "pip", "list", "--format=json"], capture_stderr=True
+    )
+    outdated_result = command(
+        [python, "-m", "pip", "list", "--outdated", "--format=json"], capture_stderr=True
+    )
+    try:
+        installed_data = json.loads(installed_result.stdout or "[]")
+        outdated_data = json.loads(outdated_result.stdout or "[]")
+    except json.JSONDecodeError as error:
+        raise OperationError(f"Inventario pip Playwright non valido: {error}") from error
+    if not isinstance(installed_data, list) or not isinstance(outdated_data, list):
+        raise OperationError("Gli inventari pip Playwright devono essere array JSON.")
+    installed = {
+        _normalize_package_name(item["name"])
+        for item in installed_data if isinstance(item, dict) and isinstance(item.get("name"), str)
+    }
+    outdated = {
+        _normalize_package_name(item["name"])
+        for item in outdated_data if isinstance(item, dict) and isinstance(item.get("name"), str)
+    }
+    return installed, outdated
+
+
+def _playwright_install_groups(
+    install_commands: Sequence[str],
+) -> tuple[list[list[str]], list[list[str]]]:
+    """Risolvi i comandi pip/browser usando il Python globale dell'updater."""
+    pip_commands: list[list[str]] = []
+    browser_commands: list[list[str]] = []
+    for raw_command in install_commands:
+        arguments = shlex.split(raw_command)
+        if not arguments:
+            raise ConfigError("playwright.install_commands contiene un comando vuoto.")
+        if len(arguments) < 3 or arguments[1] != "-m":
+            continue
+
+        module = arguments[2]
+        if module not in {"pip", "playwright"}:
+            continue
+        if Path(arguments[0]).name not in {"python", "python3"}:
+            raise ConfigError(
+                "I comandi Playwright devono usare direttamente python/python3 globale."
+            )
+        arguments[0] = sys.executable
+
+        if module == "pip" and "install" in arguments and "--upgrade" in arguments:
+            if "--user" not in arguments or "--break-system-packages" not in arguments:
+                raise ConfigError(
+                    "pip Playwright deve installare nel site utente con --user "
+                    "e --break-system-packages."
+                )
+            pip_commands.append(arguments)
+        elif module == "playwright" and "install" in arguments and not any(
+            flag in arguments for flag in ("--dry-run", "--list")
+        ):
+            if "--with-deps" not in arguments:
+                raise ConfigError(
+                    "L'installazione Chromium Playwright deve includere --with-deps."
+                )
+            browser_commands.append(arguments)
+
+    if not pip_commands:
+        raise ConfigError("playwright.install_commands deve dichiarare un comando pip globale.")
+    if not browser_commands:
+        raise ConfigError(
+            "playwright.install_commands deve dichiarare install browser con --with-deps."
+        )
+    return pip_commands, browser_commands
+
+
+def _playwright_command_packages(arguments: Sequence[str]) -> tuple[str, ...]:
+    index = arguments.index("--upgrade")
+    return tuple(
+        _normalize_package_name(item)
+        for item in arguments[index + 1:]
+        if not item.startswith("-")
+    )
+
+
 def update_playwright(config: dict[str, Any]) -> None:
+    """Aggiorna Playwright nel site utente e Chromium nella cache browser utente."""
     minimum = config.get("python_minimum")
     if not isinstance(minimum, str) or re.fullmatch(r"\d+(?:\.\d+){1,2}", minimum) is None:
         raise ConfigError("playwright.python_minimum non è una versione valida.")
     required = tuple(int(part) for part in minimum.split("."))
-    current = tuple(sys.version_info[:len(required)])
-    if current < required:
+    if tuple(sys.version_info[:len(required)]) < required:
         raise OperationError(f"Python {minimum} o superiore è richiesto per Playwright.")
-    venv = configured_project_path(config.get("virtualenv"), "playwright.virtualenv")
+
+    python = Path(sys.executable)
     packages = config.get("packages")
     browsers = config.get("browsers")
-    if not isinstance(packages, list) or not packages or not all(isinstance(item, str) and item.strip() for item in packages):
+    install_commands = config.get("install_commands")
+    if not isinstance(packages, list) or not packages or not all(
+        isinstance(item, str) and item.strip() for item in packages
+    ):
         raise ConfigError("playwright.packages deve essere un elenco non vuoto di stringhe.")
-    if not isinstance(browsers, list) or not browsers or not all(isinstance(item, str) and item.strip() for item in browsers):
+    if not isinstance(browsers, list) or not browsers or not all(
+        isinstance(item, str) and item.strip() for item in browsers
+    ):
         raise ConfigError("playwright.browsers deve essere un elenco non vuoto di stringhe.")
-    command([sys.executable, "-m", "venv", str(venv)], capture=False)
-    python = venv / "bin/python"
-    command([python, "-m", "pip", "install", "--upgrade", "pip"], capture=False)
-    command([python, "-m", "pip", "install", "--upgrade", *packages], capture=False)
-    command(["sudo", str(python), "-m", "playwright", "install-deps", *browsers], capture=False)
+    if not isinstance(install_commands, list) or not install_commands or not all(
+        isinstance(item, str) and item.strip() for item in install_commands
+    ):
+        raise ConfigError("playwright.install_commands deve essere un elenco non vuoto di comandi.")
+
+    pip_commands, browser_commands = _playwright_install_groups(install_commands)
+    installed, outdated = _playwright_pip_inventory(python)
+    required_packages = {_normalize_package_name(item) for item in packages}
+    missing = required_packages - installed
+    stale = required_packages & outdated
+    installable = {
+        item for args in pip_commands for item in _playwright_command_packages(args)
+    }
+    if missing - installable:
+        raise ConfigError(
+            "Nessun comando pip configurato per i pacchetti mancanti: "
+            + ", ".join(sorted(missing - installable))
+        )
+
+    for arguments in pip_commands:
+        targets = set(_playwright_command_packages(arguments))
+        if targets & (missing | stale):
+            command(arguments, capture=False)
+
+    installed, _ = _playwright_pip_inventory(python)
+    missing = required_packages - installed
+    if missing:
+        raise OperationError("Pacchetti Playwright non installati: " + ", ".join(sorted(missing)))
+
     if not check_playwright(config):
-        command([python, "-m", "playwright", "install", *browsers, "--no-remove"], capture=False)
-    if not check_playwright(config):
-        raise OperationError("Installazione Playwright/browser incompleta.")
+        for arguments in browser_commands:
+            command(arguments, capture=False)
+        if not check_playwright(config):
+            raise OperationError("Installazione Playwright/browser incompleta.")
 
 
 def marketplace_versions() -> dict[str, str]:
@@ -835,18 +1306,21 @@ def marketplace_versions() -> dict[str, str]:
     return versions
 
 
-def ensure_vscode_repository(repository: dict[str, Any]) -> None:
+def ensure_vscode_repository(
+    repository: dict[str, Any], *,
+    apt_update_command: Sequence[str] | None = None,
+) -> None:
     """Configura la sorgente APT Microsoft e migra la vecchia vscode.list duplicata."""
+    required = ("key_url", "keyring", "sources_file", "uri", "suite", "component", "gpg_package")
+    missing = [key for key in required if not isinstance(repository.get(key), str) or not repository[key].strip()]
+    if missing:
+        raise ConfigError("Configurazione repository VS Code incompleta: " + ", ".join(missing))
+
     require("sudo")
     require("dpkg")
     architecture = command(["dpkg", "--print-architecture"]).stdout.strip()
     if architecture not in ("amd64", "arm64"):
         raise OperationError(f"Architettura non supportata dal repository VS Code Microsoft: {architecture}")
-
-    required = ("key_url", "keyring", "sources_file", "uri", "suite", "component")
-    missing = [key for key in required if not isinstance(repository.get(key), str) or not repository[key].strip()]
-    if missing:
-        raise ConfigError("Configurazione repository VS Code incompleta: " + ", ".join(missing))
     key_url = repository["key_url"]
     keyring = Path(repository["keyring"])
     sources_file = Path(repository["sources_file"])
@@ -854,6 +1328,7 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
     uri = repository["uri"]
     suite = repository["suite"]
     component = repository["component"]
+    gpg_package = repository["gpg_package"]
 
     architectures = [architecture]
     remove_legacy_list = False
@@ -909,7 +1384,10 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
         remove_legacy_list = False
 
     if not has("gpg"):
-        apt_install(["gpg"])
+        if apt_update_command is None:
+            raise ConfigError("common.modules.apt.update_command necessario per installare gpg.")
+        # Refresh preliminare: la sorgente Microsoft non è ancora installata.
+        apt_install([gpg_package], update_command=apt_update_command)
     require("gpg")
 
     try:
@@ -945,9 +1423,58 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
         if remove_legacy_list:
             command(["sudo", "rm", "--", str(legacy_list)], capture=False)
 
+def configured_apt_update_command(module: dict[str, Any]) -> tuple[str, ...]:
+    raw_command = module.get("update_command") if isinstance(module, dict) else None
+    if not isinstance(raw_command, str) or not raw_command.strip():
+        raise ConfigError("common.modules.apt.update_command deve essere dichiarato in project.json.")
+    try:
+        arguments = shlex.split(raw_command)
+    except ValueError as error:
+        raise ConfigError("common.modules.apt.update_command non è valido.") from error
+    if len(arguments) < 3 or arguments[:3] != ["sudo", "apt-get", "update"]:
+        raise ConfigError(
+            "common.modules.apt.update_command deve invocare 'sudo apt-get update'."
+        )
+    return tuple(arguments)
+
+
+def configured_apt_install_packages(section: dict[str, Any], label: str) -> tuple[str, ...]:
+    commands = section.get("commands") if isinstance(section, dict) else None
+    if not isinstance(commands, list) or not commands or not all(
+        isinstance(item, str) and item.strip() for item in commands
+    ):
+        raise ConfigError(f"{label}.commands deve essere un elenco non vuoto di comandi.")
+    packages: list[str] = []
+    for raw_command in commands:
+        arguments = shlex.split(raw_command)
+        try:
+            apt_index = arguments.index("apt-get")
+        except ValueError:
+            continue
+        if apt_index + 1 >= len(arguments) or arguments[apt_index + 1] != "install":
+            continue
+        for item in arguments[apt_index + 2:]:
+            if item.startswith("-"):
+                continue
+            packages.append(item)
+    if not packages:
+        raise ConfigError(f"{label}.commands non dichiara alcun pacchetto apt-get install.")
+    return tuple(dict.fromkeys(packages))
+
+
+def run_configured_commands(commands: Sequence[str], label: str) -> None:
+    for raw_command in commands:
+        arguments = shlex.split(raw_command)
+        if not arguments:
+            raise ConfigError(f"{label} contiene un comando vuoto.")
+        command(arguments, capture=False)
+
 
 def update_vscode_package(
-    module: dict[str, Any], *, repository_ready: bool = False
+    module: dict[str, Any], *,
+    repository_ready: bool = False,
+    apt_update_command: Sequence[str] | None = None,
+    refresh_indexes: bool = True,
 ) -> None:
     require("apt-get")
     require("sudo")
@@ -955,17 +1482,33 @@ def update_vscode_package(
         repository = module.get("repository")
         if not isinstance(repository, dict):
             raise ConfigError("vscode.repository deve essere dichiarato in project.json.")
-        ensure_vscode_repository(repository)
+        ensure_vscode_repository(repository, apt_update_command=apt_update_command)
+
+    install_config = module.get("install")
+    update_config = module.get("update")
+    install_packages = configured_apt_install_packages(install_config, "vscode.install")
+    update_packages = configured_apt_install_packages(update_config, "vscode.update")
+    if install_packages != update_packages:
+        raise ConfigError(
+            "vscode.install.commands e vscode.update.commands devono riferirsi agli stessi pacchetti."
+        )
+    if len(install_packages) != 1:
+        raise ConfigError("vscode.install/update deve dichiarare un solo pacchetto APT.")
+    package_name = install_packages[0]
+    dpkg_format = "-f=${db:Status-Status}"
     status = command(
-        ["dpkg-query", "-W", "-f=${db:Status-Status}", "code"],
+        ["dpkg-query", "-W", dpkg_format, package_name],
         check=False,
     ).stdout.strip()
-    if status == "installed":
-        command(["sudo", "apt-get", "update"], capture=False)
-        command(["sudo", "apt-get", "install", "--only-upgrade", "-y", "code"], capture=False)
-    else:
-        apt_install(["code"])
-
+    selected = update_config if status == "installed" else install_config
+    commands = selected.get("commands") if isinstance(selected, dict) else None
+    if not isinstance(commands, list) or not commands:
+        raise ConfigError("Comandi APT VS Code mancanti in project.json.")
+    if refresh_indexes:
+        if apt_update_command is None:
+            raise ConfigError("common.modules.apt.update_command necessario per aggiornare VS Code.")
+        command(list(apt_update_command), capture=False)
+    run_configured_commands(commands, "vscode.update" if status == "installed" else "vscode.install")
 
 def update_vscode_extensions() -> None:
     if not has("code"):
@@ -1216,13 +1759,23 @@ def update_gradle(module: dict[str, Any]) -> None:
 
 def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
     vscode_repository_ready = False
+    shared_rust_toolchain: str | None = None
+    apt_update_command: tuple[str, ...] | None = None
+    apt_indexes_refreshed = False
     for group, name, module in selected:
-        if group == "common" and name == "executables":
+        if group == "common" and name == "apt":
+            apt_update_command = configured_apt_update_command(module)
+        elif group == "common" and name == "executables":
             vscode = required_config_object(module, "vscode", "common.executables.vscode")
             if vscode.get("enabled", True):
                 repository = required_config_object(vscode, "repository", "common.executables.vscode.repository")
-                ensure_vscode_repository(repository)
+                ensure_vscode_repository(
+                    repository, apt_update_command=apt_update_command
+                )
                 vscode_repository_ready = True
+        elif group == "common" and name == "components":
+            rust = required_config_object(module, "rust", "common.components.rust")
+            shared_rust_toolchain = rust.get("toolchain")
 
     apt_packages: list[str] = []
     for group, name, module in selected:
@@ -1234,8 +1787,14 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
                 raise ConfigError(f"{group}.{name}.packages deve essere un elenco di stringhe.")
             apt_packages.extend(packages)
     if apt_packages:
+        if apt_update_command is None:
+            raise ConfigError("common.modules.apt.update_command necessario per installare pacchetti.")
         section("Pacchetti APT richiesti da Ciao-GUI")
-        apt_install(list(dict.fromkeys(apt_packages)))
+        # Questo refresh avviene dopo ensure_vscode_repository: include anche
+        # gli indici Microsoft quando la sorgente è stata appena configurata.
+        apt_install(list(dict.fromkeys(apt_packages)), update_command=apt_update_command)
+        apt_indexes_refreshed = True
+
     for group, name, module in selected:
         section(f"Aggiornamento {group}/{name}")
         if group == "common" and name == "executables":
@@ -1244,16 +1803,21 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
                 ensure_rustup(rust)
             vscode = required_config_object(module, "vscode", "common.executables.vscode")
             if vscode.get("enabled", True):
-                update_vscode_package(vscode, repository_ready=vscode_repository_ready)
+                update_vscode_package(
+                    vscode,
+                    repository_ready=vscode_repository_ready,
+                    apt_update_command=apt_update_command,
+                    refresh_indexes=not apt_indexes_refreshed,
+                )
         elif group == "common" and name == "components":
             rust = required_config_object(module, "rust", "common.components.rust")
             if rust.get("enabled", True):
-                update_rust((), update_toolchain=True)
+                update_rust(rust, default_toolchain=shared_rust_toolchain)
         elif group == "common" and name == "vscode":
             update_vscode_extensions()
         elif group == "web":
             if name == "rust":
-                update_rust(required_config_list(module, "targets", f"{group}.rust.targets"))
+                update_rust(module, default_toolchain=shared_rust_toolchain)
             elif name == "cargo":
                 trunk = required_config_object(module, "trunk", "web.cargo.trunk")
                 if trunk.get("enabled", True):
@@ -1264,19 +1828,29 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
                     update_playwright(playwright)
         elif group == "android":
             if name == "rust":
-                update_rust(required_config_list(module, "targets", f"{group}.rust.targets"))
+                update_rust(module, default_toolchain=shared_rust_toolchain)
             elif name == "sdk":
                 update_android_sdk(module)
             elif name == "gradle":
                 update_gradle(module)
 
-
 def main(argv: list[str] | None = None) -> int:
     args = parse_arguments(argv)
-    if args.platform != "linux" or platform.system() != "Linux":
-        print("Questa implementazione Python è destinata esclusivamente a Linux.", file=sys.stderr)
-        return 1
+    global SILENT, VERBOSE, COLLECT_DIAGNOSTICS
+    global SUMMARY_RESULTS, LAST_CHECK_RESULTS, ACTIVE_PHASE
+
+    SILENT = args.silent
+    VERBOSE = args.verbose and not SILENT
+    COLLECT_DIAGNOSTICS = True
+    DIAGNOSTIC_ERRORS.clear()
+    DIAGNOSTIC_WARNINGS.clear()
+    SUMMARY_RESULTS = []
+    LAST_CHECK_RESULTS = []
+    ACTIVE_PHASE = "Configurazione e selezione target"
+
     try:
+        if args.platform != "linux" or platform.system() != "Linux":
+            raise OperationError("Questa implementazione Python è destinata esclusivamente a Linux.")
         if ROOT.name != "Ciao-GUI" or not (ROOT / ".git").exists():
             raise OperationError(f"Root repository inattesa: {ROOT}")
         project_document = load_project_config(ROOT, args.config_path)
@@ -1297,42 +1871,91 @@ def main(argv: list[str] | None = None) -> int:
         selected_targets = set()
         linux_config = config["platform"]["linux"]
         if linux_config.get("enabled", True):
-            selected_targets = {name for name in args.target
-                                if name != "common" and linux_config["targets"][name].get("enabled", True)}
-        global SILENT
-        SILENT = args.silent
-        if not args.silent:
-            say(f"Piattaforma: linux\nTarget: {', '.join(args.target)}")
-            say("Moduli selezionati:")
-            for group, name, _ in selected:
-                say(f"- {group}/{name}")
+            selected_targets = {
+                name for name in args.target
+                if name != "common" and linux_config["targets"][name].get("enabled", True)
+            }
+
+        if not SILENT:
+            print(f"Piattaforma: linux\nTarget: {', '.join(args.target)}")
+            if VERBOSE:
+                print("Moduli selezionati:")
+                for group, name, _ in selected:
+                    print(f"- {group}/{name}")
+
         if linux_config.get("enabled", True) is False:
-            say("Piattaforma linux disabilitata: nessun aggiornamento selezionato.")
+            add_summary_result("Aggiornamento ambiente Linux", "SKIP", "piattaforma disabilitata in project.json")
+            emit_summary()
             return 0
         if not selected:
-            say("Nessun modulo abilitato nei target richiesti: nessun aggiornamento selezionato.")
+            add_summary_result("Aggiornamento ambiente Linux", "SKIP", "nessun modulo abilitato nei target richiesti")
+            emit_summary()
             return 0
+
         if args.check_only:
-            return 0 if check_environment(strict=True, selected_targets=selected_targets, apt_packages=apt_packages, selected_modules=selected) else 1
-        section("Verifica iniziale ambiente (diagnostica, non blocca le correzioni)")
-        check_environment(strict=False, selected_targets=selected_targets, apt_packages=apt_packages, selected_modules=selected)
+            ACTIVE_PHASE = "Verifica ambiente"
+            environment_ok = check_environment(
+                strict=True,
+                selected_targets=selected_targets,
+                apt_packages=apt_packages,
+                selected_modules=selected,
+            )
+            SUMMARY_RESULTS.extend(LAST_CHECK_RESULTS)
+            emit_summary()
+            return 0 if environment_ok else 1
+
+        ACTIVE_PHASE = "Diagnostica iniziale ambiente"
+        # La diagnostica iniziale orienta gli interventi, ma il riepilogo finale
+        # rappresenta lo stato residuo dopo l'aggiornamento.
+        COLLECT_DIAGNOSTICS = False
+        check_environment(
+            strict=False,
+            selected_targets=selected_targets,
+            apt_packages=apt_packages,
+            selected_modules=selected,
+        )
+
+        ACTIVE_PHASE = "Aggiornamento componenti selezionati"
+        COLLECT_DIAGNOSTICS = True
         section("Aggiornamento componenti selezionati")
         apply_selected(selected)
+        add_summary_result("Aggiornamento componenti selezionati", "PASS")
+
+        ACTIVE_PHASE = "Verifica finale ambiente"
         section("Verifica finale ambiente")
-        if not check_environment(strict=True, selected_targets=selected_targets, apt_packages=apt_packages, selected_modules=selected):
+        environment_ok = check_environment(
+            strict=True,
+            selected_targets=selected_targets,
+            apt_packages=apt_packages,
+            selected_modules=selected,
+        )
+        SUMMARY_RESULTS.extend(LAST_CHECK_RESULTS)
+        if not environment_ok:
             raise OperationError("La verifica finale ha rilevato errori.")
         say("\nAggiornamento dei componenti gestiti da Ciao-GUI completato.")
+        emit_summary()
         return 0
     except (ConfigError, ProjectConfigError, json.JSONDecodeError) as error:
-        print(f"ERRORE configurazione: {error}", file=sys.stderr)
+        message = f"ERRORE configurazione: {error}"
+        print(message, file=sys.stderr)
+        if not any(item["status"] == "FAIL" for item in SUMMARY_RESULTS):
+            add_summary_result(ACTIVE_PHASE, "FAIL", str(error))
+        emit_summary()
         return 2
     except (OperationError, OSError, urllib.error.URLError, zipfile.BadZipFile) as error:
-        print(f"ERRORE: {error}", file=sys.stderr)
+        message = f"ERRORE: {error}"
+        print(message, file=sys.stderr)
+        if not any(item["status"] == "FAIL" for item in SUMMARY_RESULTS):
+            status = "BLOCKED" if "destinata esclusivamente" in str(error) else "FAIL"
+            add_summary_result(ACTIVE_PHASE, status, str(error))
+        emit_summary()
         return 1
     except KeyboardInterrupt:
-        print("INTERRUZIONE: aggiornamento annullato dall'utente (Ctrl+C).", file=sys.stderr)
+        message = "INTERRUZIONE: aggiornamento annullato dall'utente (Ctrl+C)."
+        print(message, file=sys.stderr)
+        add_summary_result(ACTIVE_PHASE, "BLOCKED", "interrotto dall'utente (Ctrl+C)")
+        emit_summary()
         return 130
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

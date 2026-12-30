@@ -77,8 +77,10 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     started = time.perf_counter()
+    step_index = os.environ.get("CIAO_GUI_STARTUP_STEP_INDEX", "1")
+    step_count = os.environ.get("CIAO_GUI_STARTUP_STEP_COUNT", "1")
     print("\n=========================================")
-    print(" CIAO-GUI WORKSPACE STARTUP | STEP 1/2")
+    print(f" CIAO-GUI WORKSPACE STARTUP | STEP {step_index}/{step_count}")
     print(" Python cleanup metadata")
     print("=========================================")
     try:
@@ -88,12 +90,12 @@ def main(argv: list[str] | None = None) -> int:
         removed = cleanup(target)
         print(f"Pulizia metadati macOS completata: {removed} file rimossi.")
         print(f"[CIAO-GUI STARTUP] Durata [Pulizia metadati macOS]: {(time.perf_counter() - started) * 1000:.0f} ms")
-        print("[CIAO-GUI STARTUP] STEP 1/2 COMPLETATO")
+        print(f"[CIAO-GUI STARTUP] STEP {step_index}/{step_count} COMPLETATO")
         return 0
     except (CleanupError, OSError, UnicodeError, subprocess.SubprocessError) as error:
         print(f"ERRORE: {error}", file=sys.stderr)
         print(f"[CIAO-GUI STARTUP] Durata [Pulizia metadati macOS]: {(time.perf_counter() - started) * 1000:.0f} ms (fallito)")
-        print("[CIAO-GUI STARTUP] STEP 1/2 FALLITO", file=sys.stderr)
+        print(f"[CIAO-GUI STARTUP] STEP {step_index}/{step_count} FALLITO", file=sys.stderr)
         return 1
 
 

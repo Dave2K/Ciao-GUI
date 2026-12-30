@@ -42,7 +42,7 @@ class RunWebTests(unittest.TestCase):
 
     def test_repository_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
-            repo = Path(tmp) / "Ciao-GUI"
+            repo = Path(tmp).resolve() / "Ciao-GUI"
             script = repo / "scripts" / "run" / "run-webOS.py"
             script.parent.mkdir(parents=True)
             _, web = module.repository_paths(script)
@@ -135,7 +135,7 @@ class RunWebTests(unittest.TestCase):
             self.assertEqual((Path(tmp) / "trunk.log").read_text(), "one\ntwo\n")
 
     def _make_repo(self, root, host="linux"):
-        repo = Path(root) / "Ciao-GUI"
+        repo = Path(root).resolve() / "Ciao-GUI"
         script = repo / "scripts/run/run-webOS.py"
         web = repo / "sources/apps/web"
         (repo / "Cargo.lock").parent.mkdir(parents=True)
@@ -257,17 +257,23 @@ class RunWebTests(unittest.TestCase):
         trunk_runner = Mock(return_value=0)
         backend_starter = Mock()
         with tempfile.TemporaryDirectory() as tmp:
-            _, script, _ = self._make_repo(tmp, host="macos")
+            repo, script, _ = self._make_repo(tmp, host="macos")
             result = module.main(["--release"], script_file=script, system="Darwin",
                                  backend_starter=backend_starter, trunk_runner=trunk_runner)
             self.assertEqual(result, 0)
             backend_starter.assert_not_called()
+            args, kwargs = trunk_runner.call_args
+            self.assertEqual(args[0], ["trunk", "--config", "Trunk.toml", "serve", "--release"])
+            self.assertEqual(kwargs["cwd"], repo / "sources/apps/web")
+            self.assertEqual(kwargs["env"]["CARGO_TARGET_DIR"], str(repo / "build/macos/web/cargo"))
+            self.assertEqual(kwargs["env"]["TRUNK_BUILD_DIST"], str(repo / "build/macos/web/artifacts/dist"))
+            self.assertEqual(kwargs["env"]["CIAO_GUI_LOG_DIR"], str(repo / "build/macos/web/logs/release"))
 
     @patch.object(module, "require_command")
     @patch.object(module.subprocess, "run")
     def test_main_missing_build_directories_stops_before_tools(self, run_mock, require_mock):
         with tempfile.TemporaryDirectory() as tmp:
-            repo = Path(tmp) / "Ciao-GUI"
+            repo = Path(tmp).resolve() / "Ciao-GUI"
             script = repo / "scripts/run/run-webOS.py"
             script.parent.mkdir(parents=True)
             (repo / "sources/apps/web").mkdir(parents=True)

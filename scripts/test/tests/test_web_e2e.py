@@ -40,7 +40,7 @@ class WebE2EProjectLayoutTests(unittest.TestCase):
 
     def test_resolves_all_web_e2e_directories_from_selected_project(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             config = self.write_project(root, [
                 "linux/web/cargo/debug",
                 "linux/web/cargo/release",
@@ -54,9 +54,43 @@ class WebE2EProjectLayoutTests(unittest.TestCase):
         self.assertEqual(paths["log_dir"], root / "build/linux/web/logs/e2e")
         self.assertEqual(paths["report_dir"], root / "build/linux/test-reports")
 
+    def test_resolves_all_web_e2e_directories_from_macos_layout(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            project = {
+                "schema_version": 2,
+                "execution": {
+                    "build_layout": [
+                        {
+                            "host": "host.macos",
+                            "target": "target.native-macos-desktop",
+                            "directories": ["macos/test-reports"],
+                        },
+                        {
+                            "host": "host.macos",
+                            "target": "target.web-browser",
+                            "directories": [
+                                "macos/web/cargo/debug",
+                                "macos/web/cargo/release",
+                                "macos/web/artifacts/e2e-dist",
+                                "macos/web/logs/e2e",
+                            ],
+                        },
+                    ]
+                },
+            }
+            config = root / "project-test.json"
+            config.write_text(json.dumps(project), encoding="utf-8")
+            with patch.object(module, "ROOT", root), patch.object(module, "HOST", "macos"):
+                paths = module.web_e2e_paths(str(config))
+        self.assertEqual(paths["cargo_target_dir"], root / "build/macos/web/cargo")
+        self.assertEqual(paths["trunk_build_dist"], root / "build/macos/web/artifacts/e2e-dist")
+        self.assertEqual(paths["log_dir"], root / "build/macos/web/logs/e2e")
+        self.assertEqual(paths["report_dir"], root / "build/macos/test-reports")
+
     def test_rejects_missing_web_e2e_artifact_directory(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             config = self.write_project(root, [
                 "linux/web/cargo/debug",
                 "linux/web/cargo/release",
