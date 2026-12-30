@@ -61,9 +61,7 @@ def main() -> int:
 
         launched = run(
             adb, serial, "shell", "am", "start", "-W",
-            "-a", "android.intent.action.MAIN",
-            "-c", "android.intent.category.LAUNCHER",
-            package,
+            "-n", f"{package}/.CiaoActivity",
             timeout=LAUNCH_TIMEOUT_SECONDS,
         )
         if launched.returncode != 0:
