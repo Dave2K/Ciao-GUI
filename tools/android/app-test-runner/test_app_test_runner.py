@@ -284,7 +284,7 @@ class RunnerConfigTests(unittest.TestCase):
 
     def test_run_process_default_captures_child_warning_for_summary(self):
         process = mock.Mock()
-        process.communicate.return_value = ("WARNING [Android/ADB]: evento non ricevuto\\n", None)
+        process.communicate.return_value = ("WARNING [Android/ADB]: evento non ricevuto\n", None)
         process.returncode = 0
         with mock.patch.object(RUNNER.subprocess, "Popen", return_value=process):
             RUNNER.run_process(["python", "child.py"], label="child")
