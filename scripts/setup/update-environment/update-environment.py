@@ -243,16 +243,6 @@ def check_playwright(config: dict[str, Any]) -> bool | None:
         return False
 
     python = Path(sys.executable)
-    pip_result = command(
-        [python, "-m", "pip", "--version"],
-        check=False,
-        display_captured_output=False,
-    )
-    if pip_result.returncode:
-        say(f"[BLOCCATO] Impossibile verificare Playwright: pip non disponibile nell'interprete globale {python}")
-        return None
-    say(f"[OK] pip disponibile: {(pip_result.stdout or '').strip()}")
-
     browsers = config.get("browsers")
     packages = config.get("packages")
     if not isinstance(browsers, list) or not browsers or not all(
@@ -263,6 +253,16 @@ def check_playwright(config: dict[str, Any]) -> bool | None:
         isinstance(item, str) and item.strip() for item in packages
     ):
         raise ConfigError("playwright.packages deve essere un elenco non vuoto di stringhe.")
+
+    pip_result = command(
+        [python, "-m", "pip", "--version"],
+        check=False,
+        display_captured_output=False,
+    )
+    if pip_result.returncode:
+        say(f"[BLOCCATO] Impossibile verificare Playwright: pip non disponibile nell'interprete globale {python}")
+        return None
+    say(f"[OK] pip disponibile: {(pip_result.stdout or '').strip()}")
 
     result = command(
         [python, "-m", "pip", "show", *packages],
@@ -877,10 +877,10 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     ]
     if VERBOSE:
         playwright_label = (
-            "OK" if playwright_ok is True
+            "SKIP" if not check_playwright_required
+            else "OK" if playwright_ok is True
             else "BLOCKED" if playwright_ok is None
-            else "ERROR" if check_playwright_required
-            else "SKIP"
+            else "ERROR"
         )
         say("\n==== Riepilogo controllo ambiente ====")
         say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {playwright_label} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
