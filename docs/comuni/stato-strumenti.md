@@ -31,7 +31,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 | File | Rilevazione iniziale | Stato | Analisi | Modifica | Test |
 |---|---|---|---|---|---|
 | `scripts/run/run-webOS.py` | Parametro `sleep` iniettato e chiamata nel controllo di avvio backend | COMPLETATA | COMPLETATA — readiness verificata via HTTP | NON NECESSARIA — intervallo anti busy-loop | PASS — CI #692, suite scripts/run/tests 150 test |
-| `scripts/run/webOS-run.py` | Parametro `sleep` iniettato e chiamata nel controllo di avvio backend | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `scripts/run/webOS-run.py` | Parametro `sleep` iniettato e chiamata nel controllo di avvio backend | COMPLETATA — revisione sleep | COMPLETATA — readiness HTTP 200 | NON NECESSARIA — intervallo anti busy-loop | PASS — CI #692, suite scripts/run/tests 150 test (test Windows simulati) |
 | `scripts/run/tests/test_run_web_os.py` | Override di `sleep` nei test del launcher Web | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
 | `scripts/run/tests/test_web_os_windows.py` | Override di `sleep` nei test del launcher Web Windows | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
 | `scripts/test/test-android-smoke.py` | Chiamata a `time.sleep` durante la verifica smoke Android | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
@@ -53,6 +53,14 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 - **Decisione sulla modifica:** nessuna modifica al codice in questa fase. La conferma dell'operazione è già la risposta HTTP 2xx; l'intervallo resta un meccanismo di polling e non va confuso con un'attesa cieca. La durata/limite complessivo dei tentativi è un tema separato, da non modificare incidentalmente in questa revisione.
 - **Test già presenti:** `scripts/run/tests/test_run_web_os.py` verifica che l'avvio restituisca il processo solo dopo il passaggio del health check a `True`, e che in caso di mancato avvio il processo venga terminato.
 - **Verifica automatica:** GitHub Actions [CI run #692](https://github.com/Dave2K/Ciao-GUI/actions/runs/52648232335), commit `9fdb38bc4a21348bbc5fc13c64154a53025f6caf`: job `CI` **success**; discovery `scripts/run/tests` **150 test PASS**, inclusi `test_start_backend_waits_until_healthy` e `test_start_backend_failure_terminates_process`. Nessuna modifica al codice del launcher è stata necessaria.
+
+### Secondo file — `scripts/run/webOS-run.py`
+
+- **Analisi completata:** `start_backend()` considera pronto il backend soltanto quando `check_health()` riceve HTTP 200 da `/api/health`. Se `process.poll()` rileva la terminazione del processo, interrompe i tentativi; se nessuna conferma arriva dopo 60 controlli, termina il processo e solleva `LauncherError`.
+- **Ruolo di `sleep(0.2)`:** separa i tentativi HTTP e limita il carico durante l'avvio. Non determina il successo: la conferma è la risposta HTTP 200. Non esiste un evento/callback di readiness tra il launcher e il backend, avviato come processo separato con stdout/stderr su file. Togliere l'intervallo senza sostituire il meccanismo di attesa produrrebbe polling serrato. **Modifica non necessaria per la richiesta corrente.**
+- **Rilievo correlato, non modificato:** il PowerShell di riferimento usa una deadline assoluta di 12 secondi. Il Python esegue fino a 60 controlli e ogni richiesta HTTP può durare fino a 2 secondi, oltre all'intervallo di 0,2 secondi: il limite effettivo può quindi essere sensibilmente più lungo (fino a circa 132 secondi nel caso peggiore). È una differenza di timeout/parità distinta dalla funzione dell'intervallo di polling; non è stata corretta in questa revisione per non cambiare un comportamento ulteriore senza una decisione dedicata.
+- **Test esistenti:** `scripts/run/tests/test_web_os_windows.py` verifica il ritorno solo dopo il health check positivo e la terminazione del processo se il backend non diventa disponibile.
+- **Verifica automatica:** GitHub Actions [CI run #692](https://github.com/Dave2K/Ciao-GUI/actions/runs/52648232335), commit `9fdb38bc4a21348bbc5fc13c64154a53025f6caf`: discovery `scripts/run/tests` **150/150 PASS**, inclusi `test_start_backend_waits_for_health` e `test_start_backend_failure_cleans_process`. I test sono simulati ed eseguiti sul runner Ubuntu: non costituiscono una prova runtime Windows.
 
 **Perimetro del censimento:** file `.py` presenti sul branch operativo alla data indicata; le occorrenze nei test sono separate dalle chiamate operative. Il censimento non include riferimenti `sleep` in PowerShell, Bash o Rust. La tabella è la fonte di avanzamento per questa attività; non creare trace paralleli.
 
