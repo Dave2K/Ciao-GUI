@@ -30,7 +30,7 @@ WARNING_OUTPUT_PATTERN = re.compile(
 
 
 def is_warning_output_line(line: str) -> bool:
-    """Identifica warning utili da mostrare anche senza --verbose."""
+    """Identifica warning da includere nel riepilogo essenziale."""
     return WARNING_OUTPUT_PATTERN.search(line) is not None
 
 
