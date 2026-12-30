@@ -1155,26 +1155,22 @@ def main() -> int:
             )
             print("[BLOCKED] Smoke test Android: adb non disponibile.")
         else:
-            try:
-                selected_device = choose_running_avd(
-                    base_env.get("ADB", "adb"), resolve_emulator_path(),
-                    requested_serial=(
-                        base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None
-                    ) if not args.avd_name else None,
-                    requested_avd_name=args.avd_name,
-                )
-            except AvdSelectionError as error:
-                results.append({"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": str(error)})
-                print(f"[BLOCKED] Smoke test Android: {error}")
-            else:
-                android_env = base_env.copy()
-                android_env["CIAO_GUI_ANDROID_SERIAL"] = selected_device
-                run_command(
-                    f"Smoke test Android ({selected_device})",
-                    [sys.executable, str(ROOT / "scripts" / "test" / "test-android-smoke.py")],
-                    android_env,
-                    results,
-                )
+            android_env = base_env.copy()
+            command = [
+                sys.executable,
+                str(ROOT / "scripts" / "test" / "test-android-smoke.py"),
+            ]
+            serial = android_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
+            if serial:
+                command.extend(["--serial", serial])
+            elif args.avd_name:
+                command.extend(["--avd-name", args.avd_name])
+            run_command(
+                "Smoke test Android" + (f" ({serial})" if serial else " (AVD gestito automaticamente)"),
+                command,
+                android_env,
+                results,
+            )
 
 
     if args.step == "native-ui-e2e":
@@ -1236,26 +1232,23 @@ def main() -> int:
             )
             print("[BLOCKED] Probe UI Android: adb non disponibile.")
         else:
-            try:
-                selected_device = choose_running_avd(
-                    base_env.get("ADB", "adb"), resolve_emulator_path(),
-                    requested_serial=(
-                        base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None
-                    ) if not args.avd_name else None,
-                    requested_avd_name=args.avd_name,
-                )
-            except AvdSelectionError as error:
-                results.append({"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": str(error)})
-                print(f"[BLOCKED] Probe UI Android: {error}")
-            else:
-                android_env = base_env.copy()
-                android_env["CIAO_GUI_ANDROID_SERIAL"] = selected_device
-                run_command(
-                    f"Probe UI Android ({selected_device})",
-                    [sys.executable, str(ROOT / "scripts" / "test" / "test-android-ui-probe.py")],
-                    android_env,
-                    results,
-                )
+            android_env = base_env.copy()
+            command = [
+                sys.executable,
+                str(ROOT / "scripts" / "test" / "test-android-ui-probe.py"),
+            ]
+            serial = android_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
+            if serial:
+                command.extend(["--serial", serial])
+            elif args.avd_name:
+                command.extend(["--avd-name", args.avd_name])
+            run_command(
+                "Probe UI Android" + (f" ({serial})" if serial else " (AVD gestito automaticamente)"),
+                command,
+                android_env,
+                results,
+            )
+
 
     if args.step == "shell":
         if host != "macos":
