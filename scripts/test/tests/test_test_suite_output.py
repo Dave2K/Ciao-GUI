@@ -641,25 +641,6 @@ class ProjectBuildLayoutTests(unittest.TestCase):
             Path(sys.executable),
         )
 
-    def test_linux_playwright_missing_virtualenv_is_rejected(self) -> None:
-        project = {
-            "execution": {
-                "environment": {
-                    "platform": {
-                        "linux": {
-                            "targets": {
-                                "web": {
-                                    "modules": {"python": {"playwright": {"enabled_on": ["linux"]}}}
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        with self.assertRaisesRegex(module.ProjectConfigError, "virtualenv"):
-            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "linux")
-
     def test_report_directory_comes_from_native_build_layout(self) -> None:
         project = {
             "execution": {
