@@ -53,18 +53,18 @@ Dopo il fetch automatico, VS Code può mostrare i commit in ingresso. Per avere 
 
 ## Comandi diretti Linux
 
-I comandi `chk-pull` e `run-script` sono launcher eseguibili nella root della repository e delegano rispettivamente a `scripts/chk-pull.py` e `scripts/test/run-script.py`. Bash non cerca automaticamente i comandi nella directory corrente: dopo il `cd` alla root, aggiungere la directory corrente a `PATH` una sola volta per sessione terminale:
+I comandi `chk-pull` e `run-script` sono launcher eseguibili in `tools/bin/` e delegano rispettivamente a `scripts/chk-pull.py` e `scripts/test/run-script.py`. Bash non cerca automaticamente i comandi nella directory corrente: dopo il `cd` alla root, aggiungere `tools/bin/` al `PATH` una sola volta per sessione terminale:
 
 ```bash
 cd /home/davide/My_Workspace/repos/Ciao-GUI
-export PATH="$PWD:$PATH"
+export PATH="$PWD/tools/bin:$PATH"
 ```
 
 Da quel terminale i comandi si invocano direttamente, senza `python3`, prefissi di percorso o estensione.
 
 ## Utility check-pull per Linux
 
-Il comando operativo è `chk-pull BRANCH`; il launcher root richiama `scripts/chk-pull.py`. Il branch è un argomento posizionale; la forma `--branch BRANCH` resta disponibile per compatibilità. Il comando esegue `clear` all'avvio, verifica il repository e il remote `origin`, controlla la working tree (inclusi i file non tracciati), esegue `git fetch origin` e verifica che `origin/BRANCH` esista. Se il branch remoto non esiste, si arresta con errore senza cambiare branch. Se esiste, seleziona il branch locale oppure crea il tracking locale per quel branch remoto, quindi esegue `git pull --ff-only` e verifica branch, HEAD e working tree. Una working tree sporca o una divergenza che impedisce il fast-forward causano l'arresto.
+Il comando operativo è `chk-pull BRANCH`; il launcher `tools/bin/chk-pull` richiama `scripts/chk-pull.py`. Il branch è un argomento posizionale; la forma `--branch BRANCH` resta disponibile per compatibilità. Il comando esegue `clear` all'avvio, verifica il repository e il remote `origin`, controlla la working tree (inclusi i file non tracciati), esegue `git fetch origin` e verifica che `origin/BRANCH` esista. Se il branch remoto non esiste, si arresta con errore senza cambiare branch. Se esiste, seleziona il branch locale oppure crea il tracking locale per quel branch remoto, quindi esegue `git pull --ff-only` e verifica branch, HEAD e working tree. Una working tree sporca o una divergenza che impedisce il fast-forward causano l'arresto.
 
 Esempi:
 
@@ -87,7 +87,7 @@ Per una sessione ordinaria, dalla shell:
 
 ```bash
 cd /home/davide/My_Workspace/repos/Ciao-GUI
-export PATH="$PWD:$PATH"
+export PATH="$PWD/tools/bin:$PATH"
 chk-pull main
 ```
 
@@ -125,4 +125,4 @@ Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermars
 - **2026-12-28:** i comandi operativi documentati selezionano sempre esplicitamente il branch con `--branch` (`--branch main` per la sincronizzazione ordinaria); allineato anche l'esempio per gli altri branch.
 - **2026-12-28:** definite verifiche locali progressive e prosecuzione delle attività indipendenti durante la CI remota.
 - **2026-12-29:** aggiornato il percorso canonico del clone macOS a `/Users/davide/Desktop/repos/Ciao-GUI`, in base al percorso corrente usato e confermato nel workspace locale.
-- **2026-12-30:** aggiunti i comandi root `chk-pull BRANCH` e `run-script PERCORSO/FILE`; entrambi puliscono il terminale all'avvio. `chk-pull` rifiuta i branch remoti inesistenti e attende un tasto dopo il pull riuscito; `run-script` esegue default, pausa/pulizia e verbose.
+- **2026-12-30:** aggiunti `tools/bin/chk-pull` e `tools/bin/run-script`; entrambi puliscono il terminale all'avvio. `chk-pull` rifiuta i branch remoti inesistenti e attende un tasto dopo il pull riuscito; `run-script` esegue default, pausa/pulizia e verbose.

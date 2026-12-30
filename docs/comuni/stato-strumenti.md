@@ -28,7 +28,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 
 | File | Modifica | Test locale | Stato |
 |---|---|---|---|
-| `run-script` / `scripts/test/run-script.py` | Comando root: riceve il percorso/nome di uno script Python, pulisce il terminale, esegue la modalità predefinita, pausa su TTY e poi `--verbose` | NON ANCORA ESEGUITO dall'utente sulla macchina Linux | AGGIUNTO — uso documentato; prova locale DA ESEGUIRE |
+| `tools/bin/run-script` / `scripts/test/run-script.py` | Comando in `tools/bin`: riceve il percorso/nome di uno script Python, pulisce il terminale, esegue la modalità predefinita, pausa su TTY e poi `--verbose` | NON ANCORA ESEGUITO dall'utente sulla macchina Linux | AGGIUNTO — uso documentato; prova locale DA ESEGUIRE |
 | `scripts/setup/update-environment/update-environment.py` | Riepilogo essenziale e `--verbose` leggibile; payload macchina catturati; APT senza check non privilegiato; Playwright senza pip è `BLOCKED` | CI #52663281360: suite updater **89/89 PASS**. Locale `--check-only` (30/12/2026): exit 1 per `python3-pip` APT assente; Playwright `BLOCKED` su `/usr/bin/python3`; Python e Rust PASS | Output essenziale/verbose verificato; ambiente incompleto rilevato, nessuna installazione eseguita. CI generale FAIL per 5 test aggregatore non modificati in questo passaggio |
 | `scripts/test/test-suite.py` | Modifica output già presente: riepilogo coordinato e `--verbose`; da rivalutare dopo i figli, per propagazione degli esiti e dell'output | NON ESEGUIRE come prima verifica; DA RIVEDERE dopo la validazione degli script invocati | IN ATTESA — NON VALIDATO; CI #52663281360 ha riconfermato 5 test falliti nella suite di output del coordinatore (conteggio SKIP e inoltro warning in modalità silent) |
 
@@ -130,7 +130,7 @@ A seguito della richiesta di ripetere le verifiche, lo stato iniziale dei sette 
 
 ## Utility di supporto Linux
 
-- `scripts/chk-pull.py` — utility Python per sincronizzare il clone Ciao-GUI. Senza parametri usa `main`; `-b/--branch BRANCH` seleziona un branch remoto, effettua fetch, passa al branch locale esistente o lo crea con tracking, quindi esegue `git pull --ff-only`. Controlla repository, remote, nome branch, working tree pulita prima del fetch e allineamento finale. Non esegue stash, reset, clean o cambi forzati. La versione Python è il solo percorso operativo Linux. Il test di regressione che verifica il branch predefinito `main` è incluso nello step `test-runner`; su Linux (2026-12-26) l'avvio senza parametri è stato eseguito con esito PASS, con working tree pulita e HEAD locale/remoto coincidenti.
+- `tools/bin/chk-pull` (launcher di `scripts/chk-pull.py`) — utility Python per sincronizzare il clone Ciao-GUI. Senza parametri usa `main`; `-b/--branch BRANCH` seleziona un branch remoto, effettua fetch, passa al branch locale esistente o lo crea con tracking, quindi esegue `git pull --ff-only`. Controlla repository, remote, nome branch, working tree pulita prima del fetch e allineamento finale. Non esegue stash, reset, clean o cambi forzati. La versione Python è il solo percorso operativo Linux. Il test di regressione che verifica il branch predefinito `main` è incluso nello step `test-runner`; su Linux (2026-12-26) l'avvio senza parametri è stato eseguito con esito PASS, con working tree pulita e HEAD locale/remoto coincidenti.
 
 ## Regole della fase di conversione
 

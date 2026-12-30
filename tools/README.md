@@ -15,6 +15,22 @@ Il flusso consigliato è:
 
 La configurazione persistente descrive il progetto e le preferenze operative condivise. Le scelte di una singola esecuzione (per esempio quale AVD usare in quel run) restano argomenti CLI o stato in memoria e non vengono scritte in `project.json`.
 
+## Comandi locali del repository
+
+La directory `tools/bin/` contiene i launcher della CLI locale del repository:
+
+| Comando | Responsabilità |
+|---|---|
+| `tools/bin/chk-pull` | Avvia `scripts/chk-pull.py` per selezionare e sincronizzare un branch esplicitamente richiesto. |
+| `tools/bin/run-script` | Avvia `scripts/test/run-script.py` per eseguire un singolo script prima in modalità predefinita e poi con `--verbose`. |
+
+Questi launcher sono punti di ingresso per il workflow del repository, non primitive da importare. Su Linux, per invocarli come `chk-pull` e `run-script` da una shell, aggiungere `$PWD/tools/bin` al `PATH` dopo essersi posizionati nella root del clone:
+
+```bash
+cd /percorso/del/clone/Ciao-GUI
+export PATH="$PWD/tools/bin:$PATH"
+```
+
 ## Componenti comuni
 
 | Percorso | Responsabilità | Stato di riutilizzabilità | Documentazione |
