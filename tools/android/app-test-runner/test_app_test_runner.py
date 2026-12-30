@@ -321,7 +321,7 @@ class RunnerConfigTests(unittest.TestCase):
         output = captured.getvalue()
         self.assertIn("FAIL cleanup: Listener terminato senza annuncio", output)
         self.assertIn("ERROR: evento di accessibilità non ricevuto", output)
-        self.assertIn("WARNING: WARNING: avviso specifico del test", output)
+        self.assertIn("WARNING: avviso specifico del test", output)
         self.assertIn("Report completo: report.json", output)
         self.assertNotIn("APP_TEST_RUNNER_RESULT=", output)
 
