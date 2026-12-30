@@ -348,17 +348,49 @@ class EmulatorLifecycleRecentsTests(unittest.TestCase):
         wait.assert_called_once()
         sleep.assert_not_called()
 
-    def test_app_card_removal_waits_for_absence_without_fixed_delay(self):
+    def test_task_closed_announcement_is_recognized_from_launcher3(self):
+        self.assertTrue(LIFECYCLE.is_task_closed_announcement(
+            "AccessibilityEvent{EventType: TYPE_ANNOUNCEMENT; "
+            "PackageName: com.google.android.apps.nexuslauncher; Text: [Attività chiusa]}"
+        ))
+        self.assertTrue(LIFECYCLE.is_task_closed_announcement(
+            "AccessibilityEvent{EventType: TYPE_ANNOUNCEMENT; "
+            "PackageName: com.google.android.apps.nexuslauncher; Text: [Task Closed]}"
+        ))
+        self.assertFalse(LIFECYCLE.is_task_closed_announcement(
+            "AccessibilityEvent{EventType: TYPE_WINDOW_STATE_CHANGED; "
+            "PackageName: com.google.android.apps.nexuslauncher; Text: [Attività chiusa]}"
+        ))
+        self.assertFalse(LIFECYCLE.is_task_closed_announcement(
+            "AccessibilityEvent{EventType: TYPE_ANNOUNCEMENT; "
+            "PackageName: com.android.settings; Text: [Attività chiusa]}"
+        ))
+
+    def test_app_card_removal_uses_launcher_announcement_not_recents_polling(self):
         bounds = (100, 100, 900, 1800)
+        event = (
+            "AccessibilityEvent{EventType: TYPE_ANNOUNCEMENT; "
+            "PackageName: com.google.android.apps.nexuslauncher; Text: [Attività chiusa]}\\n"
+        )
+        listener = mock.Mock()
+        listener.stdout = io.StringIO(event)
+        listener.poll.return_value = None
+        listener.communicate.return_value = ("", None)
         with (
             mock.patch.object(LIFECYCLE, "recents_contains_app", return_value=(True, "presente", bounds)),
             mock.patch.object(LIFECYCLE, "adb_command", return_value=completed()),
+            mock.patch.object(LIFECYCLE.subprocess, "Popen", return_value=listener) as popen,
+            mock.patch.object(LIFECYCLE.time, "sleep"),
             mock.patch.object(LIFECYCLE, "wait_for") as wait,
-            mock.patch.object(LIFECYCLE.time, "sleep") as sleep,
         ):
             LIFECYCLE.dismiss_app_card("adb", "emulator-5554")
-        wait.assert_called_once()
-        sleep.assert_not_called()
+        popen.assert_called_once()
+        self.assertEqual(popen.call_args.args[0], [
+            "adb", "-s", "emulator-5554", "shell", "uiautomator", "events",
+        ])
+        wait.assert_not_called()
+        listener.terminate.assert_called_once()
+        listener.communicate.assert_called_once()
 
     def test_recents_open_uses_gesture_and_confirms_overview_panel(self):
         calls = []
