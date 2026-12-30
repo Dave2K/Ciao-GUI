@@ -356,6 +356,21 @@ def recents_contains_app(adb: str, serial: str) -> tuple[bool, str, tuple[int, i
     return bounds is not None, f"scheda {APP_NAME} presente" if bounds else f"scheda {APP_NAME} assente", bounds
 
 
+def is_task_closed_announcement(event_line: str) -> bool:
+    """Riconosce l'annuncio TYPE_ANNOUNCEMENT emesso da Launcher3 al dismiss."""
+    if "TYPE_ANNOUNCEMENT" not in event_line:
+        return False
+    if not re.search(
+        r"PackageName: (?:com\\.google\\.android\\.apps\\.nexuslauncher|com\\.android\\.launcher3)",
+        event_line,
+        re.IGNORECASE,
+    ):
+        return False
+    normalized = unicodedata.normalize("NFKD", event_line).casefold()
+    normalized = "".join(char for char in normalized if not unicodedata.combining(char))
+    return "attivita chiusa" in normalized or "task closed" in normalized
+
+
 def dismiss_app_card(adb: str, serial: str) -> None:
     try:
         present, detail, bounds = recents_contains_app(adb, serial)
@@ -371,24 +386,44 @@ def dismiss_app_card(adb: str, serial: str) -> None:
     if start_y <= end_y:
         start_y, end_y = y2 - 1, y1 + 1
 
-    dismissed = adb_command(
-        adb, "shell", "input", "swipe",
-        str(center_x), str(start_y), str(center_x), str(end_y), "350",
-        serial=serial,
+    listener = subprocess.Popen(
+        [adb, "-s", serial, "shell", "uiautomator", "events"],
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=1,
     )
-    if dismissed.returncode != 0:
-        fail(f"Swipe per rimuovere la scheda di {APP_NAME} non riuscito: {dismissed.stdout.strip()}")
-    print(f"Swipe di rimozione eseguito sulla scheda di {APP_NAME}.")
+    if listener.stdout is None:
+        listener.terminate()
+        listener.wait()
+        fail("Impossibile acquisire gli eventi di accessibilità di Launcher3.")
+    try:
+        # Attende l'aggancio di UiAutomation prima di eseguire il gesto.
+        time.sleep(0.25)
+        if listener.poll() is not None:
+            output = listener.stdout.read()
+            fail(f"Listener degli eventi di accessibilità terminato prima dello swipe: {output.strip()}")
 
-    def card_removed() -> tuple[bool, str]:
-        still_present, detail, _ = recents_contains_app(adb, serial)
-        return not still_present, detail
+        dismissed = adb_command(
+            adb, "shell", "input", "swipe",
+            str(center_x), str(start_y), str(center_x), str(end_y), "350",
+            serial=serial,
+        )
+        if dismissed.returncode != 0:
+            fail(f"Swipe per rimuovere la scheda di {APP_NAME} non riuscito: {dismissed.stdout.strip()}")
+        print(f"Swipe di rimozione eseguito sulla scheda di {APP_NAME}.")
 
-    wait_for(
-        f"rimozione della scheda di {APP_NAME} da Recenti",
-        card_removed,
-    )
-    print(f"Scheda di {APP_NAME} rimossa da Recenti e verifica completata.")
+        print("In attesa dell'annuncio di Launcher3: «Attività chiusa».", flush=True)
+        for event_line in listener.stdout:
+            debug(f"accessibility event: {event_line.rstrip()}")
+            if is_task_closed_announcement(event_line):
+                print(
+                    f"Confermato: Launcher3 ha notificato la rimozione della scheda "
+                    f"di {APP_NAME} («Attività chiusa»).", flush=True,
+                )
+                return
+        fail("Listener degli eventi di accessibilità terminato senza l'annuncio «Attività chiusa».")
+    finally:
+        if listener.poll() is None:
+            listener.terminate()
+        listener.communicate()
 
 
 def go_home_and_wait(adb: str, serial: str, reason: str) -> None:
