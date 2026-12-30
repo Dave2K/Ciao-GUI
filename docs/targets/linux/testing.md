@@ -50,7 +50,7 @@ Le task Android 16 e 17 dichiarano inoltre `presentation.reveal: always`, `prese
 
 ## Output dei test
 
-Gli script Python seguono la convenzione comune descritta in [Script del repository](../../comuni/script.md): modalità essenziale predefinita, riepilogo finale aggregato `PASS/FAIL/BLOCKED/SKIP`, diagnostica ordinata (errori, warning, FAIL, BLOCKED) e output completo con `--verbose`. L'adeguamento è in corso un file alla volta; il primo file in lavorazione è `scripts/test/test-suite.py`. Il suo stato resta da testare localmente fino alla conferma dell'utente.
+Gli script Python seguono la convenzione comune descritta in [Script del repository](../../comuni/script.md): modalità essenziale predefinita, esiti nominativi dei controlli effettivamente eseguiti, diagnostica ordinata e output completo con `--verbose`. L'adeguamento Linux parte dallo script autonomo `scripts/setup/update-environment/update-environment.py`, verificato direttamente con `--check-only` nelle modalità essenziale e verbosa. La suite aggregata `scripts/test/test-suite.py` viene adeguata e validata dopo i singoli script che avvia; la sua modifica già presente non è ancora validata localmente.
 
 ## Verifiche specifiche di Linux
 
