@@ -60,6 +60,16 @@ cd /home/davide/My_Workspace/repos/Ciao-GUI
 export PATH="$PWD/tools/bin:$PATH"
 ```
 
+Nel clone che non ha ancora ricevuto i launcher, per il primo aggiornamento usare lo script di sincronizzazione già presente:
+
+```bash
+cd /home/davide/My_Workspace/repos/Ciao-GUI
+python3 scripts/chk-pull.py --branch NOME-BRANCH
+export PATH="$PWD/tools/bin:$PATH"
+```
+
+Dopo questo allineamento, le sessioni successive possono usare direttamente `chk-pull BRANCH` e `run-script PERCORSO/FILE`.
+
 Da quel terminale i comandi si invocano direttamente, senza `python3`, prefissi di percorso o estensione.
 
 ## Utility check-pull per Linux

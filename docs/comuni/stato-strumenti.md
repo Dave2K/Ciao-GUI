@@ -130,7 +130,7 @@ A seguito della richiesta di ripetere le verifiche, lo stato iniziale dei sette 
 
 ## Utility di supporto Linux
 
-- `tools/bin/chk-pull` (launcher di `scripts/chk-pull.py`) — utility Python per sincronizzare il clone Ciao-GUI. Senza parametri usa `main`; `-b/--branch BRANCH` seleziona un branch remoto, effettua fetch, passa al branch locale esistente o lo crea con tracking, quindi esegue `git pull --ff-only`. Controlla repository, remote, nome branch, working tree pulita prima del fetch e allineamento finale. Non esegue stash, reset, clean o cambi forzati. La versione Python è il solo percorso operativo Linux. Il test di regressione che verifica il branch predefinito `main` è incluso nello step `test-runner`; su Linux (2026-12-26) l'avvio senza parametri è stato eseguito con esito PASS, con working tree pulita e HEAD locale/remoto coincidenti.
+- `tools/bin/chk-pull` (launcher di `scripts/chk-pull.py`) — utility Python per sincronizzare il clone Ciao-GUI. Accetta `chk-pull BRANCH`; senza branch usa `main`, mentre `-b/--branch BRANCH` resta disponibile per compatibilità. Effettua fetch, rifiuta un branch remoto inesistente, passa al branch locale esistente o lo crea con tracking, quindi esegue `git pull --ff-only`. Controlla repository, remote, nome branch, working tree pulita prima del fetch e allineamento finale. Non esegue stash, reset, clean o cambi forzati. La versione Python è il solo percorso operativo Linux. Il test di regressione che verifica il branch predefinito `main` è incluso nello step `test-runner`; su Linux (2026-12-26) l'avvio senza parametri è stato eseguito con esito PASS, con working tree pulita e HEAD locale/remoto coincidenti.
 
 ## Regole della fase di conversione
 
