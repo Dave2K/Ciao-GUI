@@ -518,7 +518,7 @@ def print_result_summary(report: dict[str, Any], report_path: Path) -> None:
         reason = reason or phase.get("error") or phase.get("reason")
         if not reason:
             reason = f"exit {phase['exit_code']}" if phase.get("exit_code") is not None else "controllo non riuscito"
-        print(f"FAIL {name}: {reason}")
+        print(f"{phase.get('status', 'FAIL')} {name}: {reason}")
         output = phase.get("output")
         if isinstance(output, str):
             details = [
