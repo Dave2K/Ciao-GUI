@@ -50,6 +50,20 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 
 **Verifiche:** non ancora eseguite dopo queste modifiche. Devono essere eseguiti i test unitari del selettore, del runner e del coordinatore, la validazione di `project.json` e i casi runtime Linux con AVD singolo già acceso, singolo spento e più AVD disponibili. Non dichiarare PASS prima delle relative evidenze.
 
+## Ripresa sequenziale dei test — Linux
+
+A seguito della richiesta di ripetere le verifiche, lo stato iniziale dei sette file è impostato a **DA TESTARE**. Le evidenze precedenti restano archiviate come storico e non valgono come esito della nuova ripresa. Procedere un file per volta, nell'ordine indicato, aggiornando lo stato soltanto dopo aver ricevuto e valutato l'output.
+
+| Ordine | File | Stato |
+|---:|---|---|
+| 1 | `scripts/test/test-android-smoke.py` | **DA TESTARE** |
+| 2 | `scripts/test/test-suite.py` | **DA TESTARE** |
+| 3 | `tools/android/test_avd_selection.py` | **DA TESTARE** |
+| 4 | `tools/android/app-test-runner/test_app_test_runner.py` | **DA TESTARE** |
+| 5 | `scripts/test/tests/test_test_suite_output.py` | **DA TESTARE** |
+| 6 | `scripts/test/test-android-ui-probe.py` | **DA TESTARE** |
+| 7 | `scripts/test/tests/test_chk_pull.py` | **DA TESTARE** |
+
 ## Revisione delle attese sleep negli script Python
 
 **Stato complessivo: IN CORSO.** La revisione è avviata sul branch `feat/macos-python-scripts` (30/12/2026). Il censimento iniziale ha individuato 15 file Python. Ogni file resta in lavorazione fino al completamento separato di analisi, modifica e test; nessuna modifica o prova viene considerata svolta prima della relativa evidenza.
@@ -327,4 +341,4 @@ La run #655 non comprende iOS Simulator, iPhone reale o Windows. I job macOS e L
 2. Adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 3. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-30 — registrato `scripts/test/run-script.py` per confrontare modalità predefinita e `--verbose`; prova locale utente ancora da eseguire.
+**Ultimo aggiornamento:** 2026-12-30 — registrata la ripresa sequenziale dei sette test Linux, tutti reimpostati a `DA TESTARE`.
