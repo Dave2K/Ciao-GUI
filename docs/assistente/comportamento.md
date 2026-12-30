@@ -136,4 +136,4 @@ La scorciatoia attiva la consultazione e l'applicazione della documentazione: no
 
 ---
 
-**Ultimo aggiornamento:** 2026-12-28 — chiariti ambito esclusivo della piattaforma attiva e sequenza tra piattaforme; ambito contestuale delle richieste, riuso delle fonti e delle verifiche, revisione proporzionata e criteri di efficienza operativa; mantenute le autorizzazioni e le salvaguardie esistenti.
+**Ultimo aggiornamento:** 2026-12-30 — chiariti i limiti all'ampliamento autonomo del lavoro e introdotto il contatore continuo dei messaggi visibili e degli errori distinti per conversazione.
