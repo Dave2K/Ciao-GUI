@@ -4,7 +4,7 @@ Documentazione dell'utility Android configurabile emulator-lifecycle.py. Il rile
 
 ## Scopo
 
-Gestisce tramite Android SDK e ADB un dispositivo Android (AVD o dispositivo fisico) e il ciclo di vita di un'app configurabile. Il chiamante può indicare il dispositivo del singolo run con `--avd-name NOME` oppure `--serial SERIALE`; in assenza di entrambi, il lifecycle mostra l'elenco completo restituito da `emulator -list-avds` e richiede una scelta esplicita, anche se è presente un solo AVD. Non sceglie automaticamente il primo elemento. Un seriale esplicito può identificare un AVD oppure un dispositivo fisico; gli AVD vengono convalidati rispetto ai profili installati. Il rilevamento SDK considera i percorsi convenzionali per Linux, Windows e macOS, ma la compatibilità runtime va verificata separatamente su ciascun host.
+Gestisce tramite Android SDK e ADB un dispositivo Android (AVD o dispositivo fisico) e il ciclo di vita di un'app configurabile. Il chiamante può indicare il dispositivo del singolo run con `--avd-name NOME` oppure `--serial SERIALE`; in assenza di entrambi, il selettore riusa automaticamente l'unico AVD già pronto. Se sono pronti più AVD, mostra nel terminale la scelta limitata a quelli attivi. Se non ne è pronto nessuno, seleziona automaticamente l'unico profilo installato oppure, se i profili sono più di uno, chiede quale avviare. Il lifecycle avvia l'AVD selezionato e ne attende il boot. Un seriale esplicito può identificare un AVD oppure un dispositivo fisico; gli AVD vengono convalidati rispetto ai profili installati. Il rilevamento SDK considera i percorsi convenzionali per Linux, Windows e macOS, ma la compatibilità runtime va verificata separatamente su ciascun host.
 
 Il lifecycle è configurabile e riutilizzabile, ma il repository fornisce valori di esempio Ciao-GUI per nome e package. Un altro progetto deve fornire i propri valori nella sezione `execution.tools.android.lifecycle`; non deve fare affidamento sui fallback presenti nel codice.
 
@@ -20,7 +20,7 @@ Per usare un JSON alternativo:
 
     python3 tools/android/emulator-lifecycle.py -c /percorso/project-test.json
 
-L'opzione comune `-c FILE` seleziona un `project.json` alternativo; `--help` è gestito da argparse. `--avd-name NOME` seleziona un AVD per questa esecuzione; `--serial SERIALE` seleziona un dispositivo ADB già identificato (AVD o fisico). I due argomenti sono mutuamente esclusivi. Se entrambi sono omessi, il lifecycle richiede una selezione esplicita tra gli AVD installati.
+L'opzione comune `-c FILE` seleziona un `project.json` alternativo; `--help` è gestito da argparse. `--avd-name NOME` seleziona un AVD per questa esecuzione; `--serial SERIALE` seleziona un dispositivo ADB già identificato (AVD o fisico). I due argomenti sono mutuamente esclusivi. Se entrambi sono omessi, la selezione segue la regola condivisa: unico AVD attivo → riuso automatico; più AVD attivi → scelta tra quelli attivi; nessun AVD attivo → unico profilo installato selezionato automaticamente oppure scelta tra più profili installati.
 
 ### Schema
 
@@ -84,7 +84,7 @@ Gli errori ADB e le condizioni non confermate sono indicati esplicitamente nel m
 1. Carica `project.json` e valida la sezione `execution.tools.android.lifecycle`.
 2. Individua Android SDK, ADB ed Emulator.
 3. Avvia e verifica il server ADB.
-4. Se il chiamante passa `--serial`, verifica il dispositivo indicato; con `--avd-name`, riutilizza l'AVD indicato se già acceso oppure lo avvia. Se entrambi sono omessi, mostra i nomi restituiti da `emulator -list-avds` e richiede una scelta esplicita, anche con un solo AVD.
+4. Se il chiamante passa `--serial`, verifica il dispositivo indicato; con `--avd-name`, riutilizza l'AVD indicato se già acceso oppure lo avvia. Se entrambi sono omessi, riusa l'unico AVD attivo; con più AVD attivi chiede quale usare; senza AVD attivi seleziona automaticamente l'unico profilo installato oppure mostra la scelta tra più profili installati. L'avvio e il boot restano responsabilità del lifecycle.
 5. Attende la connessione e il completamento del boot Android.
 6. Verifica la disponibilità del dispositivo; il controllo QEMU viene eseguito soltanto per un AVD.
 7. Applica la modalità applicazione selezionata e raccoglie la diagnostica dello stato. Il ritorno alla Home attende la perdita del foreground; la chiusura del processo attende la scomparsa del PID; dopo lo swipe attende la scomparsa della scheda Recenti. Ogni attesa continua fino alla conferma della condizione richiesta; `Ctrl+C` resta l'interruzione manuale.
