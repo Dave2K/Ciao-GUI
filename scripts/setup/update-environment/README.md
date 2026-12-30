@@ -8,13 +8,16 @@ Dalla root del repository:
 
 ```bash
 python3 scripts/setup/update-environment/update-environment.py --platform linux --target desktop web android --check-only
+python3 scripts/setup/update-environment/update-environment.py --platform linux --target desktop web android --check-only --verbose
 python3 scripts/setup/update-environment/update-environment.py --platform linux --target desktop web android
 python3 scripts/setup/update-environment/update-environment.py --platform linux --target android -c project-test.json --check-only
 ```
 
 - `--target` accetta uno o più target: `desktop`, `web`, `android`.
 - `--check-only` esegue diagnostica e selezione senza installare o aggiornare componenti.
-- `--silent` riduce l'output, senza modificare controlli o codici di uscita.
+- Modalità predefinita: nasconde l'output ordinario dei comandi e conclude con gli esiti nominativi di Python, integrità Linux/prerequisiti selezionati, Playwright/Chromium e Rust/workspace. Errori e warning residui precedono gli esiti e i conteggi `PASS`, `FAIL`, `BLOCKED`, `SKIP`.
+- `--verbose` mostra il flusso completo dello script e dei comandi figli, senza modificare controlli o codici di uscita.
+- `--silent` sopprime output ordinario e riepilogo; gli errori fatali restano su stderr.
 - `-c FILE` seleziona un documento alternativo; il percorso è risolto rispetto alla repository, indipendentemente dal cwd.
 
 L'esecuzione effettiva può modificare il sistema e richiedere privilegi amministrativi. Il check-only è la modalità preliminare non modificante. `params.example.json` appartiene al formato legacy e non è un input valido per l'updater Linux corrente: usare `project.json` v2 o un documento alternativo v2 con `-c FILE`.
@@ -49,4 +52,4 @@ I test unitari sono in `scripts/setup/update-environment/tests/test_update_envir
 
 La CI esegue 86 test unitari dell'updater e, nella [run PR #658](https://github.com/Dave2K/Ciao-GUI/actions/runs/52496284768) sulla head `1025afc394e687fd8d6fac25eb2a936795c9beef`, tutti gli 86 test sono PASS. Il job `Linux updater latest-stable runtime` ha completato con successo l'aggiornamento Linux desktop/Web, i passi test-runner e setup-environment e la verifica `--check-only` finale: pacchetti APT richiesti installati, nessun aggiornamento pendente per tali pacchetti, Playwright con tre revisioni/componenti browser, Rust stable, Trunk e le estensioni VS Code conformi. Il log runtime conferma il refresh degli indici Ubuntu e Microsoft e l'installazione di `code` dal repository Microsoft. Il job Linux host infrastructure è anch'esso success, inclusi compilazione Native/Web, Native UI E2E e Web Playwright E2E. La run aggregata non è green, ma i job Linux pertinenti sono tutti conclusi con successo. Un job preliminare seleziona l'API stabile più recente con system image Google APIs x86_64; i due job Android aggiornano la toolchain e verificano le suite runtime Phone/Tablet. Per l'inventario pip di Playwright, stdout JSON e stderr diagnostico sono acquisiti separatamente: warning e notifiche del package manager non devono corrompere il parsing JSON. Questi test non sostituiscono la verifica dell'aggiornamento effettivo e delle preferenze locali sul sistema Linux dell'utente.
 
-**Ultimo aggiornamento:** 2026-12-30 — Playwright Linux usa il Python globale e il site-packages utente; APT installa `python3-pip` e Playwright prepara le dipendenze native con `--with-deps`.
+**Ultimo aggiornamento:** 2026-12-30 — Playwright Linux usa il Python globale e il site-packages utente; APT installa `python3-pip`, Playwright prepara le dipendenze native con `--with-deps` e l'updater espone output essenziale/verboso.
