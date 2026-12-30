@@ -48,7 +48,7 @@ sys.path.insert(0, str(ROOT / "tools" / "android"))
 sys.path.insert(0, str(ROOT / "tools" / "common"))
 from project_config import ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path  # noqa: E402
 from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
-from avd_selection import AvdSelectionError, choose_avd, choose_running_avd, resolve_emulator_path, running_avds  # noqa: E402
+from avd_selection import AvdSelectionError, choose_avd, resolve_emulator_path, running_avds  # noqa: E402
 
 
 def host_name() -> str:
