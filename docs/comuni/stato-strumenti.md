@@ -30,7 +30,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 
 | File | Rilevazione iniziale | Stato | Analisi | Modifica | Test |
 |---|---|---|---|---|---|
-| `scripts/run/run-webOS.py` | Parametro `sleep` iniettato e chiamata nel controllo di avvio backend | IN LAVORAZIONE | COMPLETATA — readiness verificata via HTTP | NON NECESSARIA — intervallo anti busy-loop | CI IN CODA — run #691 |
+| `scripts/run/run-webOS.py` | Parametro `sleep` iniettato e chiamata nel controllo di avvio backend | COMPLETATA | COMPLETATA — readiness verificata via HTTP | NON NECESSARIA — intervallo anti busy-loop | PASS — CI #692, suite scripts/run/tests 150 test |
 | `scripts/run/webOS-run.py` | Parametro `sleep` iniettato e chiamata nel controllo di avvio backend | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
 | `scripts/run/tests/test_run_web_os.py` | Override di `sleep` nei test del launcher Web | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
 | `scripts/run/tests/test_web_os_windows.py` | Override di `sleep` nei test del launcher Web Windows | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
@@ -52,7 +52,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 - **Ruolo di `sleep(0.1)`:** è la cadenza tra due richieste HTTP di verifica, non la condizione di successo né una pausa fissa dopo l'avvio. Il processo figlio scrive stdout/stderr su file e il launcher non riceve da esso un evento o callback di readiness. Eliminare l'intervallo senza introdurre un altro meccanismo bloccante trasformerebbe il ciclo in richieste HTTP ravvicinate (busy-loop), senza migliorare la conferma.
 - **Decisione sulla modifica:** nessuna modifica al codice in questa fase. La conferma dell'operazione è già la risposta HTTP 2xx; l'intervallo resta un meccanismo di polling e non va confuso con un'attesa cieca. La durata/limite complessivo dei tentativi è un tema separato, da non modificare incidentalmente in questa revisione.
 - **Test già presenti:** `scripts/run/tests/test_run_web_os.py` verifica che l'avvio restituisca il processo solo dopo il passaggio del health check a `True`, e che in caso di mancato avvio il processo venga terminato.
-- **Verifica automatica:** GitHub Actions CI run #691, associata al commit documentale `01b395b1f6a680a382ef4c6cb2be15e49c685dfd`, risulta **queued** al momento dell'aggiornamento. Il test non è ancora dichiarato PASS.
+- **Verifica automatica:** GitHub Actions [CI run #692](https://github.com/Dave2K/Ciao-GUI/actions/runs/52648232335), commit `9fdb38bc4a21348bbc5fc13c64154a53025f6caf`: job `CI` **success**; discovery `scripts/run/tests` **150 test PASS**, inclusi `test_start_backend_waits_until_healthy` e `test_start_backend_failure_terminates_process`. Nessuna modifica al codice del launcher è stata necessaria.
 
 **Perimetro del censimento:** file `.py` presenti sul branch operativo alla data indicata; le occorrenze nei test sono separate dalle chiamate operative. Il censimento non include riferimenti `sleep` in PowerShell, Bash o Rust. La tabella è la fonte di avanzamento per questa attività; non creare trace paralleli.
 
