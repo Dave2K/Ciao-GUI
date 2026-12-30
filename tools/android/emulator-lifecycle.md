@@ -67,6 +67,24 @@ Se non sono impostate, SDK, ADB ed Emulator vengono cercati nei percorsi convenz
 
 La diagnosi distingue scheda visibile tra Recenti, Activity in primo piano, processo in esecuzione e PID. Nel parsing di `dumpsys activity recents`, le righe `mHiddenTasks` vengono escluse: Android può conservarvi task già rimosse dalla schermata Recenti, senza che siano ancora schede visibili. La presenza tra Recenti non viene considerata prova sufficiente che il processo sia attivo. Per aprire Recenti usa un gesto di navigazione dal bordo inferiore con `motionevent DOWN/MOVE/UP`, dimensionato sulle coordinate effettive della gerarchia UIAutomator (che tengono conto della rotazione del display; `wm size` può esporre l'orientamento fisico naturale), e verifica la presenza del contenitore `overview_panel` prima di cercare la scheda. Il riconoscimento supporta le schede Pixel Launcher `task_view_single`: confronta il nome configurato con le etichette accessibili discendenti dello snapshot, ignorando maiuscole, accenti e il suffisso descrittivo `Android`. La chiusura resta uno swipe verso l'alto sulla scheda identificata; se Recenti non viene aperto o la scheda non corrisponde al nome richiesto, la procedura fallisce senza chiudere un'altra app.
 
+## Segnali di completamento della rimozione in Launcher3
+
+Launcher3 espone due segnali di accessibilità distinti quando viene rimossa una scheda da Recenti:
+
+- **Annuncio standard:** nel percorso di dismiss riuscito, `RecentsView.onEnd(success)` avvia la rimozione del task e chiama `announceForAccessibility(getResources().getString(R.string.task_view_closed))`. È un annuncio accessibile localizzato, non un identificatore macchina stabile.
+- **Evento per UI Automation:** `TestProtocol.DISMISS_ANIMATION_ENDS_MESSAGE` ha valore `TAPL_DISMISS_ANIMATION_ENDS`. Al termine dell'animazione `RecentsView.onDismissAnimationEnds()` richiama `AccessibilityManagerCompat.sendTestProtocolEventToTest()`. Il mittente crea un `AccessibilityEvent.TYPE_ANNOUNCEMENT`, imposta il nome dell'evento in `className` e il package di Launcher3 in `packageName`.
+
+**Condizione importante:** l'evento `TAPL_DISMISS_ANIMATION_ENDS` viene emesso soltanto quando `Utilities.isRunningInTestHarness()` è vero e l'AccessibilityManager è abilitato. In un AVD ordinario non è quindi garantito. È un evento accessibile destinato ai test UI Automation, non una riga di output ADB.
+
+L'evento segnala la fine dell'animazione di dismiss: non contiene il task ID e, da solo, non certifica che la rimozione del task sia già stata completata dal sistema. Il percorso AOSP riuscito avvia `removeTaskInternal()` e pubblica anche l'annuncio `task_view_closed`; la conferma dello stato finale resta distinta.
+
+**Stato dell'implementazione Ciao-GUI:** `emulator-lifecycle.py` non ascolta attualmente questi eventi. Dopo lo swipe, verifica l'assenza della scheda rileggendo la gerarchia UIAutomator. Non sono stati aggiunti timeout né modifiche al codice.
+
+Riferimenti AOSP:
+- [RecentsView — dismiss, annuncio accessibile e evento di fine animazione](https://android.googlesource.com/platform/packages/apps/Launcher3/+/refs/heads/main/quickstep/src/com/android/quickstep/views/RecentsView.java)
+- [AccessibilityManagerCompat — creazione e condizioni di emissione dell'evento](https://android.googlesource.com/platform/packages/apps/Launcher3/+/533abfb4438a7becbffbcca169edb5a318aa9dcc/src/com/android/launcher3/compat/AccessibilityManagerCompat.java)
+- [TestProtocol — costante TAPL_DISMISS_ANIMATION_ENDS](https://android.googlesource.com/platform/packages/apps/Launcher3/+/533abfb4438a7becbffbcca169edb5a318aa9dcc/tests/shared/com/android/launcher3/testing/shared/TestProtocol.java)
+
 ## Diagnostica ed esiti
 
 Ogni esecuzione stampa DIAGNOSTICA_FINALE con un riepilogo JSON contenente risultato, dispositivo, modalità app, stato iniziale/finale e fase dell'errore. Con verbose=true vengono mostrati anche i comandi ADB eseguiti. Il seriale e il tipo di dispositivo vengono registrati non appena ADB conferma il collegamento, prima dell'attesa del boot completo: se il boot non si completa, l'orchestratore può comunque tentare il cleanup sul dispositivo già individuato.

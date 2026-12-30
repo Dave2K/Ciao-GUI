@@ -21,6 +21,8 @@ La selezione AVD del target aggregato segue una regola unica: un solo AVD già p
 
 Nel target aggregato `android`, il runner UI E2E mantiene temporaneamente l'AVD aperto perché i successivi smoke test e UI probe riutilizzano lo stesso dispositivo. La policy `keep_open` riportata dal cleanup intermedio del runner non è lo stato finale del target: `test-suite.py` registra lo stato iniziale e lo ripristina al termine. Se l'AVD era già acceso viene mantenuto; se era spento e viene avviato dalla suite, viene inviato `adb emu kill` e si attende che il seriale scompaia da `adb devices`. Il cleanup finale non usa soglie o limiti temporali: invia `adb emu kill` e attende che il seriale scompaia da `adb devices`, confermando il ripristino con PASS. Anche la chiusura dell'app viene confermata verificando l'assenza del PID.
 
+Per il cleanup della scheda Recenti, Launcher3 AOSP prevede l'annuncio accessibile `task_view_closed` e, nei test UI Automation eseguiti sotto test harness con AccessibilityManager abilitato, l'evento `TAPL_DISMISS_ANIMATION_ENDS`. L'attuale lifecycle Linux non si sottoscrive a questi eventi: dopo lo swipe controlla la gerarchia UIAutomator fino a rilevare la scheda assente. La disponibilità del segnale di test sul normale AVD non è ancora verificata. Dettagli e fonti AOSP: [Gestione ciclo di vita Android](../../../tools/android/emulator-lifecycle.md#segnali-di-completamento-della-rimozione-in-launcher3).
+
 Il PASS è limitato agli emulatori x86_64 e all'API stabile effettivamente selezionata durante il run; non certifica dispositivi fisici o profili OEM diversi.
 
 ## Comandi della suite
