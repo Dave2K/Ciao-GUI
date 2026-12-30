@@ -7,24 +7,27 @@ import argparse
 import os
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "android"))
-from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
+from app_process import AndroidAppProcessError, force_stop_and_verify, package_pid  # noqa: E402
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
 
 PACKAGE = "com.dave2k.ciaogui"
+LAUNCH_TIMEOUT_SECONDS = 60
 
 
-def run(adb: str, serial: str, *args: str) -> subprocess.CompletedProcess[str]:
+def run(
+    adb: str, serial: str, *args: str, timeout: float | None = None,
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [adb, "-s", serial, *args],
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         check=False,
+        timeout=timeout,
     )
 
 
@@ -57,26 +60,24 @@ def main() -> int:
         )
 
         launched = run(
-            adb, serial, "shell", "monkey", "-p", package,
-            "-c", "android.intent.category.LAUNCHER", "1",
+            adb, serial, "shell", "am", "start", "-W",
+            "-a", "android.intent.action.MAIN",
+            "-c", "android.intent.category.LAUNCHER",
+            package,
+            timeout=LAUNCH_TIMEOUT_SECONDS,
         )
-        if launched.returncode != 0 or "Events injected: 1" not in launched.stdout:
-            print("FAIL: Android non ha accettato il comando di avvio.")
+        if launched.returncode != 0:
+            print("FAIL: Activity Manager non ha completato il lancio dell'app.")
             print(launched.stdout.strip())
             return 1
-        print("PASS: intent launcher inviato.")
+        print("PASS: Activity Manager ha completato il lancio dell'app.")
 
-        while True:
-            result = run(adb, serial, "shell", "pidof", package)
-            pid = result.stdout.strip()
-            if result.returncode == 0 and pid:
-                break
-            if result.returncode not in (0, 1):
-                raise AndroidAppProcessError(
-                    f"pidof non riuscito (exit {result.returncode}): {result.stdout.strip()}"
-                )
-            time.sleep(1)
-
+        pid = package_pid(adb, serial, package)
+        if pid is None:
+            raise AndroidAppProcessError(
+                f"Activity Manager ha completato il lancio, ma il processo {package} "
+                "non risulta attivo."
+            )
         print(f"PASS: processo attivo durante lo smoke test (PID {pid}).")
         cleanup = force_stop_and_verify(adb, serial, package)
         print(
@@ -88,6 +89,16 @@ def main() -> int:
     except AvdSelectionError as error:
         print(f"BLOCKED: selezione AVD: {error}")
         return 2
+    except subprocess.TimeoutExpired as error:
+        output = error.stdout or ""
+        if isinstance(output, bytes):
+            output = output.decode("utf-8", errors="replace")
+        print(
+            f"FAIL: avvio Android non confermato entro {LAUNCH_TIMEOUT_SECONDS} secondi."
+        )
+        if output.strip():
+            print(output.strip())
+        return 1
     except AndroidAppProcessError as error:
         print(f"FAIL: ciclo di vita processo app non riuscito: {error}")
         return 1
