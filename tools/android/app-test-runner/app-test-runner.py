@@ -224,7 +224,8 @@ def run_process(
     verbose: bool = False,
 ) -> subprocess.CompletedProcess[str]:
     printable = subprocess.list2cmdline([str(item) for item in argv])
-    print(f"$ {printable}", flush=True)
+    if verbose:
+        print(f"$ {printable}", flush=True)
     process = None
     try:
         process = subprocess.Popen(
@@ -243,9 +244,9 @@ def run_process(
     completed = subprocess.CompletedProcess(
         [str(item) for item in argv], process.returncode, output or "",
     )
-    if completed.stdout:
-        print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n", flush=True)
     if verbose:
+        if completed.stdout:
+            print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n", flush=True)
         print(f"[DEBUG] exit={completed.returncode}")
     return completed
 
