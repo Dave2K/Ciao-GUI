@@ -73,7 +73,7 @@ Lo script non esegue stash, reset, clean o cambi branch forzati. Se il branch lo
 
 ## Pause tra le verifiche locali
 
-Per le sequenze di verifiche locali, eseguire uno script per volta e mantenere separato ogni comando: dopo un esito positivo mostrare `Premi un tasto per continuare...`, attendere un tasto e poi eseguire `clear` prima del comando successivo. In Bash il passaggio è `read -r -n 1 -s -p "Premi un tasto per continuare..." _; echo; clear`. Se uno script termina con un codice diverso da zero, non eseguire la pausa né `clear`: lasciare l'output visibile e fermarsi prima dello script successivo.
+Per le sequenze di verifiche locali, eseguire uno script per volta e mantenere separato ogni comando: dopo un esito positivo mostrare `Premi un tasto per continuare...`, attendere un tasto e poi eseguire `clear` prima del comando successivo. In Bash il passaggio è `read -r -n 1 -s -p "Premi un tasto per continuare..." _; echo; clear`. Se uno script termina con un codice diverso da zero, non eseguire la pausa né `clear`: lasciare l'output visibile e fermarsi prima dello script successivo. Non aggiungere una pausa manuale dopo `scripts/chk-pull.py`: lo script gestisce già la pausa dopo il pull riuscito su TTY. Analogamente, `scripts/test/run-script.py` gestisce la pausa e la pulizia tra l'esecuzione predefinita e quella `--verbose`; non avvolgere il runner con un'ulteriore pausa.
 
 ## Procedura di avvio Linux
 
@@ -118,4 +118,4 @@ Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermars
 - **2026-12-28:** i comandi operativi documentati selezionano sempre esplicitamente il branch con `--branch` (`--branch main` per la sincronizzazione ordinaria); allineato anche l'esempio per gli altri branch.
 - **2026-12-28:** definite verifiche locali progressive e prosecuzione delle attività indipendenti durante la CI remota.
 - **2026-12-29:** aggiornato il percorso canonico del clone macOS a `/Users/davide/Desktop/repos/Ciao-GUI`, in base al percorso corrente usato e confermato nel workspace locale.
-- **2026-12-30:** `chk-pull.py` attende un tasto e pulisce il terminale dopo una sincronizzazione riuscita su TTY; le verifiche consecutive vengono eseguite una per volta, con pausa e pulizia tra gli script riusciti.
+- **2026-12-30:** `chk-pull.py` attende un tasto e pulisce il terminale dopo una sincronizzazione riuscita su TTY; le verifiche consecutive vengono eseguite una per volta, con pausa e pulizia tra gli script riusciti. `scripts/test/run-script.py` gestisce internamente la pausa tra modalità predefinita e `--verbose`, evitando pause manuali duplicate.
