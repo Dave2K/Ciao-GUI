@@ -62,6 +62,10 @@ def parse_arguments(argv: list[str] | None = None):
                         help="profilo in execution.tools.android.app_test_runner.profiles")
     parser.add_argument("--avd-name", metavar="NOME",
                         help="AVD da utilizzare; selezione automatica se c'è un solo AVD attivo/installato, menu se le alternative sono più di una")
+    parser.add_argument(
+        "--verbose", action="store_true",
+        help="abilita la diagnostica dettagliata per questa esecuzione",
+    )
     return parser.parse_args(argv)
 
 
@@ -119,7 +123,7 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
         "keep_app_open": validate_boolean(params, "keep_app_open"),
         "emulator_policy": validate_choice(params, "emulator_policy", ("keep_open", "close_after", "restore_initial")),
         "dry_run": validate_boolean(params, "dry_run"),
-        "verbose": validate_boolean(params, "verbose"),
+        "verbose": validate_boolean(params, "verbose") or cli.verbose,
     }
     if result["apk_path"] is not None and (
         not isinstance(result["apk_path"], str) or not result["apk_path"].strip()
