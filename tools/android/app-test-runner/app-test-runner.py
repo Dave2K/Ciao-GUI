@@ -524,8 +524,7 @@ def print_result_summary(report: dict[str, Any], report_path: Path) -> None:
             details = [
                 line.strip() for line in output.splitlines()
                 if line.strip() and (
-                    warning_pattern.search(line)
-                    or re.search(r"\b(?:ERROR|FAIL|FATAL|Exception|Traceback)\b", line, re.IGNORECASE)
+                    re.search(r"\b(?:ERROR|FAIL|FATAL|Exception|Traceback)\b", line, re.IGNORECASE)
                 )
             ]
             for line in details[-5:]:
@@ -543,7 +542,7 @@ def print_result_summary(report: dict[str, Any], report_path: Path) -> None:
             print(f"WARNING Logcat non disponibile: {logcat.get('error')}")
 
     for warning in warnings:
-        print(f"WARNING: {warning[:500]}")
+        print(warning[:500])
     print(f"Report completo: {report_path}")
 
 
@@ -589,8 +588,11 @@ def main(argv: list[str] | None = None) -> int:
             dry_report_dir.mkdir(parents=True, exist_ok=True)
             dry_report_path = dry_report_dir / f"app-test-runner-dry-run-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
             dry_report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
-            print("APP_TEST_RUNNER_RESULT=" + json.dumps(report, ensure_ascii=False))
-            print(f"Report salvato: {dry_report_path}")
+            if config["verbose"]:
+                print("APP_TEST_RUNNER_RESULT=" + json.dumps(report, ensure_ascii=False))
+                print(f"Report salvato: {dry_report_path}")
+            else:
+                print_result_summary(report, dry_report_path)
             return 0
 
         # Ogni test funzionale usa un AVD presente nell'elenco SDK.
