@@ -1898,7 +1898,7 @@ def main(argv: list[str] | None = None) -> int:
         collect_diagnostics(message)
         if VERBOSE or SILENT:
             print(message, file=sys.stderr)
-        if not SUMMARY_RESULTS:
+        if not any(item["status"] == "FAIL" for item in SUMMARY_RESULTS):
             add_summary_result(ACTIVE_PHASE, "FAIL", str(error))
         emit_summary()
         return 2
@@ -1907,7 +1907,7 @@ def main(argv: list[str] | None = None) -> int:
         collect_diagnostics(message)
         if VERBOSE or SILENT:
             print(message, file=sys.stderr)
-        if not SUMMARY_RESULTS:
+        if not any(item["status"] == "FAIL" for item in SUMMARY_RESULTS):
             status = "BLOCKED" if "destinata esclusivamente" in str(error) else "FAIL"
             add_summary_result(ACTIVE_PHASE, status, str(error))
         emit_summary()
@@ -1917,8 +1917,7 @@ def main(argv: list[str] | None = None) -> int:
         collect_diagnostics(message)
         if VERBOSE or SILENT:
             print(message, file=sys.stderr)
-        if not SUMMARY_RESULTS:
-            add_summary_result(ACTIVE_PHASE, "BLOCKED", "interrotto dall'utente (Ctrl+C)")
+        add_summary_result(ACTIVE_PHASE, "BLOCKED", "interrotto dall'utente (Ctrl+C)")
         emit_summary()
         return 130
 
