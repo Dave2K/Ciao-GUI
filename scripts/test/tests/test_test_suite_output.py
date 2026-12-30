@@ -366,7 +366,7 @@ class TestSuiteOutputTests(unittest.TestCase):
                 log_path=ROOT / "build/report.log",
             )
         self.assertNotIn(warning, output.getvalue())
-        self.assertEqual(output.getvalue(), "PASS=1 FAIL=0 BLOCKED=0\\n")
+        self.assertEqual(output.getvalue(), "PASS=1 FAIL=0 BLOCKED=0\n")
 
     def test_concise_summary_has_only_counts_when_everything_passes(self) -> None:
         output = io.StringIO()
