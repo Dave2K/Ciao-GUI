@@ -173,6 +173,18 @@ class RunnerConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(RUNNER.ConfigError, "emulator_policy"):
             self.load(self.project_path)
 
+    def test_standalone_android_smoke_and_probe_profiles_restore_initial_avd(self):
+        for scenario, script in (
+            ("android_smoke", "scripts/test/test-android-smoke.py"),
+            ("android_ui_probe", "scripts/test/test-android-ui-probe.py"),
+        ):
+            with self.subTest(scenario=scenario):
+                config = RUNNER.load_configuration(["--scenario", scenario])
+                self.assertEqual(config["mode"], "installed_app")
+                self.assertEqual(config["test_script"], script)
+                self.assertFalse(config["keep_app_open"])
+                self.assertEqual(config["emulator_policy"], "restore_initial")
+
     def test_android_tools_suite_profiles_preserve_avd_for_coordinator(self):
         default_settings = RUNNER.load_configuration(["--scenario", "default"])
         prepare = RUNNER.load_configuration(["--scenario", "android_suite_prepare"])
