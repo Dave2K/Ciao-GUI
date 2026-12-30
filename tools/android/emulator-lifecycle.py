@@ -361,7 +361,7 @@ def is_task_closed_announcement(event_line: str) -> bool:
     if "TYPE_ANNOUNCEMENT" not in event_line:
         return False
     if not re.search(
-        r"PackageName: (?:com\\.google\\.android\\.apps\\.nexuslauncher|com\\.android\\.launcher3)",
+        r"PackageName: (?:com\.google\.android\.apps\.nexuslauncher|com\.android\.launcher3)",
         event_line,
         re.IGNORECASE,
     ):
