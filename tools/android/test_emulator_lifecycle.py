@@ -79,7 +79,12 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         self.assertEqual(params.app_name, "Ciao-GUI")
         self.assertEqual(params.app_mode, "restart")
         self.assertEqual(params.emulator_policy, "keep_open")
+        self.assertFalse(params.verbose)
         self.assertIsNone(params.serial)
+
+    def test_cli_verbose_overrides_disabled_project_setting(self):
+        params = self.load(extra_args=["--verbose"])
+        self.assertTrue(params.verbose)
 
     def test_invalid_emulator_policy_is_rejected(self):
         self.write_params({"emulator_policy": "automatic"})
@@ -161,8 +166,9 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         ])
         self.assertEqual(args.config_path, "project-test.json")
         self.assertEqual(args.avd_name, "Tablet_API")
-        args = LIFECYCLE.parse_arguments(["--serial", "emulator-5554"])
+        args = LIFECYCLE.parse_arguments(["--serial", "emulator-5554", "--verbose"])
         self.assertEqual(args.serial, "emulator-5554")
+        self.assertTrue(args.verbose)
 
     def test_android_home_is_used_when_sdk_directory_exists(self):
         sdk = self.root / "Android" / "Sdk"

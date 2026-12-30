@@ -217,6 +217,11 @@ class RunnerConfigTests(unittest.TestCase):
         command = RUNNER.ui_e2e_test_command()
         self.assertNotIn("-c", command)
 
+    def test_ui_e2e_child_suite_receives_verbose_flag(self):
+        RUNNER.load_configuration(["--scenario", "default"])
+        command = RUNNER.ui_e2e_test_command(verbose=True)
+        self.assertEqual(command[-1], "--verbose")
+
     def test_temporary_tool_config_preserves_selected_project_document(self):
         project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
         project["execution"]["environment"]["shared"]["android_min_sdk"] = "27"
@@ -677,8 +682,23 @@ class RunnerConfigTests(unittest.TestCase):
                 "/tmp/build-params.json", "--serial", "emulator-5554",
             ],
         )
+        verbose_command = RUNNER.builder_command(
+            Path("/tmp/build-params.json"), "emulator-5554", verbose=True,
+        )
+        self.assertEqual(verbose_command[-1], "--verbose")
         with self.assertRaisesRegex(ValueError, "seriale ADB"):
             RUNNER.builder_command(Path("/tmp/build-params.json"), "  ")
+
+    def test_functional_test_command_forwards_verbose_once(self):
+        script = Path("/repo/scripts/test/example.py")
+        command = RUNNER.functional_test_command(
+            script, "emulator-5554", ["--case", "smoke"], verbose=True,
+        )
+        self.assertEqual(command[-1], "--verbose")
+        already_enabled = RUNNER.functional_test_command(
+            script, "emulator-5554", ["--verbose"], verbose=True,
+        )
+        self.assertEqual(already_enabled.count("--verbose"), 1)
 
     def test_lifecycle_parameters_contain_only_project_configuration(self):
         config = dict(DEFAULT_PARAMS)
@@ -696,10 +716,12 @@ class RunnerConfigTests(unittest.TestCase):
             RUNNER.lifecycle_command(path, avd_name="Tablet_API")[-2:],
             ["--avd-name", "Tablet_API"],
         )
-        self.assertEqual(
-            RUNNER.lifecycle_command(path, serial="emulator-5554")[-2:],
-            ["--serial", "emulator-5554"],
+        serial_command = RUNNER.lifecycle_command(path, serial="emulator-5554")
+        self.assertEqual(serial_command[-2:], ["--serial", "emulator-5554"])
+        verbose_command = RUNNER.lifecycle_command(
+            path, serial="emulator-5554", verbose=True,
         )
+        self.assertEqual(verbose_command[-1], "--verbose")
         with self.assertRaisesRegex(ValueError, "serial oppure avd_name"):
             RUNNER.lifecycle_command(
                 path, serial="emulator-5554", avd_name="Tablet_API",

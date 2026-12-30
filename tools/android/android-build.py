@@ -642,8 +642,9 @@ def load_build_params(
     *,
     script_dir: Path | None = None,
     serial: str | None = None,
+    verbose: bool = False,
 ) -> argparse.Namespace:
-    """Carica la configurazione persistente e il seriale runtime CLI."""
+    """Carica la configurazione persistente e i parametri runtime CLI."""
 
     project_root = script_dir or ROOT
     project = load_project_config(project_root, path)
@@ -667,7 +668,7 @@ def load_build_params(
         serial=serial.strip(),
         ui_testing=validate_boolean(params, "ui_testing"),
         dry_run=validate_boolean(params, "dry_run"),
-        verbose=validate_boolean(params, "verbose"),
+        verbose=validate_boolean(params, "verbose") or verbose,
         project=project,
     )
 
@@ -676,9 +677,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build Android Ciao-GUI.")
     add_config_argument(parser)
     parser.add_argument("--serial", required=True, help="seriale ADB selezionato per questa build")
+    parser.add_argument(
+        "--verbose", action="store_true",
+        help="mostra i comandi e la diagnostica dettagliata della build",
+    )
     cli = parser.parse_args(argv)
     try:
-        args = load_build_params(cli.config_path, serial=cli.serial)
+        args = load_build_params(cli.config_path, serial=cli.serial, verbose=cli.verbose)
         context = prepare_context(args, args.project)
         detect_device_abi(context, args)
         verify_rust_target(context, args)

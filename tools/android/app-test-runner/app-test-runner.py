@@ -196,11 +196,13 @@ def android_report_directory() -> Path:
         raise RunnerError(f"Directory report Android non valida: {error}") from error
 
 
-def ui_e2e_test_command() -> list[str]:
-    """Invoca la suite UI E2E con lo stesso project.json selezionato dal runner."""
+def ui_e2e_test_command(*, verbose: bool = False) -> list[str]:
+    """Invoca la suite UI E2E con configurazione e modalità verbose del runner."""
     command = [sys.executable, str(UI_E2E_SUITE), "--step", "android-ui-e2e"]
     if ACTIVE_PROJECT_CONFIG_PATH:
         command.extend(["-c", ACTIVE_PROJECT_CONFIG_PATH])
+    if verbose:
+        command.append("--verbose")
     return command
 
 
@@ -306,14 +308,19 @@ def builder_params(config: dict[str, Any]) -> dict[str, Any]:
         "verbose": config["verbose"],
     }
 
-def builder_command(config_path: Path, serial: str) -> list[str]:
-    """Invoca il builder con il seriale del solo run corrente."""
+def builder_command(
+    config_path: Path, serial: str, *, verbose: bool = False,
+) -> list[str]:
+    """Invoca il builder con seriale e modalità verbose del singolo run."""
     if not serial.strip():
         raise ValueError("Il seriale ADB del builder non può essere vuoto.")
-    return [
+    command = [
         sys.executable, str(BUILDER), "-c", str(config_path),
         "--serial", serial.strip(),
     ]
+    if verbose:
+        command.append("--verbose")
+    return command
 
 
 def lifecycle_params(
@@ -332,8 +339,9 @@ def lifecycle_params(
 
 def lifecycle_command(
     config_path: Path, *, serial: str | None = None, avd_name: str | None = None,
+    verbose: bool = False,
 ) -> list[str]:
-    """Aggiunge alla CLI i riferimenti dispositivo volatili della singola esecuzione."""
+    """Aggiunge alla CLI dispositivo e modalità verbose del singolo run."""
     if serial is not None and avd_name is not None:
         raise ValueError("Specificare serial oppure avd_name, non entrambi.")
     if serial is None and avd_name is None:
@@ -347,6 +355,18 @@ def lifecycle_command(
         command.extend(["--serial", serial.strip()])
     elif avd_name is not None:
         command.extend(["--avd-name", avd_name.strip()])
+    if verbose:
+        command.append("--verbose")
+    return command
+
+
+def functional_test_command(
+    script: Path, serial: str, test_args: list[str], *, verbose: bool,
+) -> list[str]:
+    """Invoca il test funzionale propagando --verbose quando richiesto."""
+    command = [sys.executable, str(script), "--serial", serial, *test_args]
+    if verbose and "--verbose" not in command:
+        command.append("--verbose")
     return command
 
 
@@ -623,7 +643,9 @@ def main(argv: list[str] | None = None) -> int:
             ),
         )
         preflight = run_process(
-            lifecycle_command(preflight_file, avd_name=config["avd_name"]),
+            lifecycle_command(
+                preflight_file, avd_name=config["avd_name"], verbose=config["verbose"],
+            ),
             label="preparazione e boot AVD",
             verbose=config["verbose"],
         )
@@ -650,7 +672,7 @@ def main(argv: list[str] | None = None) -> int:
         if mode in ("pipeline", "ui_e2e", "run"):
             build_file = write_tool_config(temp_root, "build-params.json", "builder", builder_params(config))
             built = run_process(
-                builder_command(build_file, serial),
+                builder_command(build_file, serial, verbose=config["verbose"]),
                 label="build Android Debug/Release",
                 verbose=config["verbose"],
             )
@@ -726,7 +748,7 @@ def main(argv: list[str] | None = None) -> int:
                 ),
             )
             launched = run_process(
-                lifecycle_command(start_file, serial=serial),
+                lifecycle_command(start_file, serial=serial, verbose=config["verbose"]),
                 label="avvio e verifica applicazione",
                 verbose=config["verbose"],
             )
@@ -752,7 +774,7 @@ def main(argv: list[str] | None = None) -> int:
                 "CIAO_GUI_ANDROID_RUNNER_ACTIVE": "1",
             })
             tested = run_process(
-                ui_e2e_test_command(),
+                ui_e2e_test_command(verbose=config["verbose"]),
                 label="test Android",
                 env=test_env,
                 verbose=config["verbose"],
@@ -781,7 +803,9 @@ def main(argv: list[str] | None = None) -> int:
                 "CIAO_GUI_ANDROID_PROFILE": config["profile"],
             })
             tested = run_process(
-                [sys.executable, str(test_script), "--serial", serial, *config["test_args"]],
+                functional_test_command(
+                    test_script, serial, config["test_args"], verbose=config["verbose"],
+                ),
                 label="test Android",
                 env=test_env,
                 verbose=config["verbose"],
@@ -857,7 +881,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             try:
                 cleaned = run_process(
-                    lifecycle_command(cleanup_file, serial=serial),
+                    lifecycle_command(cleanup_file, serial=serial, verbose=config["verbose"]),
                     label="cleanup app ed emulatore",
                     verbose=config["verbose"],
                 )

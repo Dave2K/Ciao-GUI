@@ -560,6 +560,10 @@ def close_app_from_recents(adb: str, serial: str) -> None:
 def parse_arguments(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(description="Gestione lifecycle Android.")
     add_config_argument(parser)
+    parser.add_argument(
+        "--verbose", action="store_true",
+        help="mostra i comandi ADB e la diagnostica dettagliata",
+    )
     device = parser.add_mutually_exclusive_group()
     device.add_argument("--serial", metavar="SERIALE", help="seriale ADB del dispositivo per questa esecuzione")
     device.add_argument("--avd-name", metavar="NOME", help="nome AVD selezionato per questa esecuzione")
@@ -608,7 +612,7 @@ def load_configuration(argv: list[str] | None = None) -> SimpleNamespace:
         app_mode=validate_choice(params, "app_mode", ("restart", "start", "keep", "stop", "none")),
         emulator_policy=validate_choice(params, "emulator_policy", ("keep_open", "close_after")),
         dry_run=validate_boolean(params, "dry_run"),
-        verbose=validate_boolean(params, "verbose"),
+        verbose=validate_boolean(params, "verbose") or args.verbose,
     )
 
 

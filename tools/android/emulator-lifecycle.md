@@ -10,7 +10,7 @@ Il lifecycle è configurabile e riutilizzabile, ma il repository fornisce valori
 
 ## Configurazione obbligatoria
 
-I parametri persistenti risiedono in `project.json` → `execution.tools.android.lifecycle` e vengono validati prima di qualsiasi operazione esterna. Il dispositivo della singola esecuzione non è configurazione di progetto: si passa tramite `--serial SERIALE` oppure `--avd-name NOME`, mutuamente esclusivi. I test possono fornire un `project-test.json` completo tramite `-c FILE`.
+I parametri persistenti risiedono in `project.json` → `execution.tools.android.lifecycle` e vengono validati prima di qualsiasi operazione esterna. Il dispositivo della singola esecuzione non è configurazione di progetto: si passa tramite `--serial SERIALE` oppure `--avd-name NOME`, mutuamente esclusivi. Il flag CLI `--verbose` abilita la diagnostica dettagliata anche quando `verbose` nel JSON è `false`; l'orchestratore lo inoltra esplicitamente nei passaggi di preflight, avvio e cleanup. I test possono fornire un `project-test.json` completo tramite `-c FILE`.
 
 Avvio dalla root della repository:
 

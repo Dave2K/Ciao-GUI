@@ -95,6 +95,14 @@ class BuildConfigTests(unittest.TestCase):
             args = android_build.load_build_params(str(path), serial="emulator-5556")
         self.assertEqual(args.serial, "emulator-5556")
 
+    def test_cli_verbose_overrides_disabled_project_setting(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = self.write_params(Path(temp), self.valid_params())
+            args = android_build.load_build_params(
+                str(path), serial="emulator-5556", verbose=True,
+            )
+        self.assertTrue(args.verbose)
+
     def test_builder_cli_requires_serial(self):
         with tempfile.TemporaryDirectory() as temp:
             path = self.write_params(Path(temp), self.valid_params())

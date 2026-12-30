@@ -20,28 +20,40 @@ from pathlib import Path
 
 PACKAGE = "com.dave2k.ciaogui"
 ROOT = Path(__file__).resolve().parents[2]
+VERBOSE = False
 sys.path.insert(0, str(ROOT / "tools" / "android"))
 from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
 
 
 def adb_run(adb: str, serial: str, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [adb, "-s", serial, *args],
+    command = [adb, "-s", serial, *args]
+    if VERBOSE:
+        print("$ " + " ".join(command), flush=True)
+    result = subprocess.run(
+        command,
         cwd=ROOT,
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         check=False,
     )
+    if VERBOSE:
+        if result.stdout:
+            print(result.stdout, end="" if result.stdout.endswith("\n") else "\n", flush=True)
+        print(f"[DEBUG] exit={result.returncode}", flush=True)
+    return result
 
 
 def main() -> int:
+    global VERBOSE
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verbose", action="store_true", help="mostra comandi ADB e output diagnostico")
     device = parser.add_mutually_exclusive_group()
     device.add_argument("--serial", help="seriale ADB selezionato dall'orchestratore")
     device.add_argument("--avd-name", help="nome AVD da usare in questa esecuzione")
     args = parser.parse_args()
+    VERBOSE = args.verbose
     adb = os.environ.get("ADB", "adb")
     if shutil.which(adb) is None:
         print(f"BLOCKED: comando ADB non disponibile: {adb}")
@@ -56,6 +68,8 @@ def main() -> int:
         ]
         if args.avd_name:
             command.extend(["--avd-name", args.avd_name])
+        if args.verbose:
+            command.append("--verbose")
         return subprocess.run(command, cwd=ROOT, check=False).returncode
     try:
         serial = choose_running_avd(

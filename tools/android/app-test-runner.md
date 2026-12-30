@@ -77,6 +77,8 @@ La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezi
 | `emulator_policy` | stringa | `keep_open` mantiene acceso l'AVD; `close_after` lo spegne anche se era già acceso; `restore_initial` (runner) ripristina lo stato iniziale in base a `avd_started_by_runner` |
 | `dry_run`, `verbose` | booleani | Anteprima senza operazioni e diagnostica dettagliata |
 
+Il flag `--verbose` viene propagato come argomento CLI ai processi figli che lo supportano: lifecycle (preflight, avvio e cleanup), builder, suite UI E2E e script funzionale del profilo. La configurazione temporanea mantiene anche il valore `verbose`, così CLI e JSON restano coerenti. I test funzionali configurati devono accettare `--verbose`; il runner evita di aggiungere il flag una seconda volta se è già presente in `test_args`.
+
 I comandi e le attese del runner non hanno limiti temporali automatici. Ogni comando controlla l'exit code; quando è disponibile una postcondizione, il runner verifica anche lo stato risultante: package installato tramite `pm path`, Activity in primo piano tramite `dumpsys`, scomparsa del PID dopo `force-stop` e presenza/rimozione del port forwarding tramite `adb forward --list`. Le attese di boot, Activity, PID e shutdown proseguono fino alla conferma; `Ctrl+C` consente l'interruzione manuale e attiva il cleanup previsto. Nello scenario `run_debug` il cleanup non avvia una vecchia istanza dell'app. I profili non contengono identificativi di dispositivi: il runner acquisisce una sola scelta AVD per run tramite `--avd-name`, la converte nel seriale ADB effettivo e lo propaga ai componenti figli; i dispositivi fisici non sono target ammessi dall'orchestratore di test. I tipi booleani sono rigorosi.
 
 ## Modalità operative
