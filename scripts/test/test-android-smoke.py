@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Smoke test non distruttivo per Ciao-GUI già installata su Android via ADB."""
+"""Smoke test non distruttivo per Ciao-GUI già installata su Android via ADB.
+
+Senza un seriale fornito da un orchestratore, delega selezione e lifecycle
+all’App Test Runner, che conserva gli AVD preesistenti e chiude quelli avviati.
+"""
 
 from __future__ import annotations
 
@@ -39,6 +43,15 @@ def main() -> int:
     adb = os.environ.get("ADB", "adb")
     serial = (args.serial or os.environ.get("CIAO_GUI_ANDROID_SERIAL", "")).strip()
     package = os.environ.get("CIAO_GUI_ANDROID_PACKAGE", PACKAGE)
+    if not serial:
+        command = [
+            sys.executable,
+            str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"),
+            "--scenario", "android_smoke",
+        ]
+        if args.avd_name:
+            command.extend(["--avd-name", args.avd_name])
+        return subprocess.run(command, cwd=ROOT, check=False).returncode
     try:
         serial = choose_running_avd(
             adb, resolve_emulator_path(),
