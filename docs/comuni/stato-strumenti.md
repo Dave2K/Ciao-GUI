@@ -28,7 +28,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 
 | File | Modifica | Test locale | Stato |
 |---|---|---|---|
-| `scripts/setup/update-environment/update-environment.py` | IN CORSO — riepilogo essenziale e `--verbose` leggibile; payload macchina catturati; APT non tenta il check non privilegiato; Playwright senza pip è `BLOCKED` | CI #52663281360: suite updater **89/89 PASS**; test `--check-only` locale delle correzioni ancora da eseguire | MODIFICA APPLICATA; job CI generale non green per 5 test in `scripts/test/tests`, non modificati in questo passaggio |
+| `scripts/setup/update-environment/update-environment.py` | Riepilogo essenziale e `--verbose` leggibile; payload macchina catturati; APT senza check non privilegiato; Playwright senza pip è `BLOCKED` | CI #52663281360: suite updater **89/89 PASS**. Locale `--check-only` (30/12/2026): exit 1 per `python3-pip` APT assente; Playwright `BLOCKED` su `/usr/bin/python3`; Python e Rust PASS | Output essenziale/verbose verificato; ambiente incompleto rilevato, nessuna installazione eseguita. CI generale FAIL per 5 test aggregatore non modificati in questo passaggio |
 | `scripts/test/test-suite.py` | Modifica output già presente: riepilogo coordinato e `--verbose`; da rivalutare dopo i figli, per propagazione degli esiti e dell'output | NON ESEGUIRE come prima verifica; DA RIVEDERE dopo la validazione degli script invocati | IN ATTESA — NON VALIDATO; CI #52663281360 ha riconfermato 5 test falliti nella suite di output del coordinatore (conteggio SKIP e inoltro warning in modalità silent) |
 
 ## Selezione e ownership degli AVD Android

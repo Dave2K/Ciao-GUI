@@ -38,6 +38,34 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def pause_for_key_and_clear() -> None:
+    """Su terminali interattivi attende un tasto e pulisce lo schermo."""
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        return
+    try:
+        import termios
+        import tty
+
+        descriptor = sys.stdin.fileno()
+        terminal_settings = termios.tcgetattr(descriptor)
+    except (ImportError, OSError, AttributeError):
+        return
+
+    print("\nPremi un tasto per continuare...", end="", flush=True)
+    try:
+        tty.setcbreak(descriptor)
+        sys.stdin.read(1)
+    finally:
+        termios.tcsetattr(descriptor, termios.TCSADRAIN, terminal_settings)
+
+    print()
+    try:
+        subprocess.run(["clear"], check=False)
+    except OSError:
+        sys.stdout.write("\033[2J\033[H")
+        sys.stdout.flush()
+
+
 def run(branch: str, script_path: Path) -> int:
     script_dir = script_path.resolve().parent
     probe = git(script_dir, "rev-parse", "--show-toplevel", check=False)
@@ -115,6 +143,7 @@ def run(branch: str, script_path: Path) -> int:
     print("\n=== ULTIMI COMMIT ===")
     print(git(root, "log", "-3", "--oneline", "--decorate").stdout, end="")
     print("\nCHECK-PULL COMPLETATO")
+    pause_for_key_and_clear()
     return 0
 
 
@@ -128,6 +157,9 @@ def main(argv: list[str] | None = None) -> int:
     except OSError as error:
         print(f"\nERRORE: impossibile eseguire Git: {error}", file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        print("\nOperazione interrotta dall'utente.", file=sys.stderr)
+        return 130
 
 
 if __name__ == "__main__":
