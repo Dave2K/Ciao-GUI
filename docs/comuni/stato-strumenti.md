@@ -28,6 +28,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 
 | File | Modifica | Test locale | Stato |
 |---|---|---|---|
+| `scripts/test/run-script.py` | Runner generico: riceve il percorso/nome di uno script Python ed esegue la modalità predefinita, pausa su TTY, quindi `--verbose` | NON ANCORA ESEGUITO dall'utente sulla macchina Linux | AGGIUNTO — uso documentato; prova locale DA ESEGUIRE |
 | `scripts/setup/update-environment/update-environment.py` | Riepilogo essenziale e `--verbose` leggibile; payload macchina catturati; APT senza check non privilegiato; Playwright senza pip è `BLOCKED` | CI #52663281360: suite updater **89/89 PASS**. Locale `--check-only` (30/12/2026): exit 1 per `python3-pip` APT assente; Playwright `BLOCKED` su `/usr/bin/python3`; Python e Rust PASS | Output essenziale/verbose verificato; ambiente incompleto rilevato, nessuna installazione eseguita. CI generale FAIL per 5 test aggregatore non modificati in questo passaggio |
 | `scripts/test/test-suite.py` | Modifica output già presente: riepilogo coordinato e `--verbose`; da rivalutare dopo i figli, per propagazione degli esiti e dell'output | NON ESEGUIRE come prima verifica; DA RIVEDERE dopo la validazione degli script invocati | IN ATTESA — NON VALIDATO; CI #52663281360 ha riconfermato 5 test falliti nella suite di output del coordinatore (conteggio SKIP e inoltro warning in modalità silent) |
 
@@ -326,16 +327,4 @@ La run #655 non comprende iOS Simulator, iPhone reale o Windows. I job macOS e L
 2. Adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 3. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-29 — matrice separata per host e target runtime; audit centralizzazione: Linux/macOS usano i consumer Python manifest-driven, l'updater PowerShell Windows resta hardcoded (K18).
-
-
-
-- `scripts/run/windowsOS-run.py` — conversione del launcher Native Windows `windowsOS-run.ps1`. `py_compile` completato e **13/13 test unitari PASS nel container Linux dell'assistente**: selezione profilo/default Release, comando Cargo Debug/Release, prerequisiti `build/windows/native/cargo` e `Cargo.lock`, directory log distinte, rifiuto host non Windows e propagazione exit code. Non è stata eseguita una build Cargo né una prova runtime Windows. **DA TESTARE su Windows**; PowerShell e task VS Code restano invariati e operativi.
-
-- `scripts/run/webOS-run.py` — conversione del launcher Web Windows `webOS-run.ps1`. Predisposti 16 test unitari per path, output versione Trunk senza pin esatto, directory build, health check, lifecycle backend, streaming/log Trunk, profili e propagazione exit code. **Test NON ESEGUITI**; nessuna build Cargo, verifica HTTP o sessione Trunk reale. **DA TESTARE su Windows**. Il PowerShell originale resta invariato e operativo.
-
-- `scripts/configure/google-drive/configure-google-drive-windows.py` — conversione del configuratore OAuth Desktop Windows. `py_compile` completato e **14/14 test unitari PASS nel container Linux dell'assistente**: APPDATA, lettura/mantenimento credenziali, validazione, parsing SID da CSV, costruzione comando ACL, error handling, scrittura staged e sostituzione dei file. Le chiamate a `whoami.exe` e `icacls.exe` sono simulate: nessuna ACL NTFS reale è stata applicata o verificata. **DA TESTARE su Windows** e confrontare con il PowerShell originale, che resta operativo.
-
-- Policy Trunk aggiornata: gli script di aggiornamento installano la release stabile più recente tramite Cargo senza `--version` né `--force`; i launcher non richiedono più una versione esatta. Le configurazioni `Trunk.toml` e `Trunk.debug.toml` mantengono il requisito minimo di compatibilità `>=0.22.2`. La build Web resta necessaria per verificare la compatibilità effettiva di una nuova release.
-
-- **Task VS Code Web su Linux (2026-12-24)** — eseguiti `03 RUN - Web Debug` e `04 RUN - Web Release`. Entrambi hanno invocato `run-webOS.py` con il profilo corretto, completato la build client e avviato Trunk su `127.0.0.1:8080` e il backend su `127.0.0.1:8081`. Arresto manuale con Ctrl+C (130, atteso). Confermata l'esecuzione dei task; nessuna nuova verifica browser o cleanup inclusa in questa prova.
+**Ultimo aggiornamento:** 2026-12-30 — registrato `scripts/test/run-script.py` per confrontare modalità predefinita e `--verbose`; prova locale utente ancora da eseguire.
