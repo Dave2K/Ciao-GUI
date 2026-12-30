@@ -73,7 +73,7 @@ Lo script non esegue stash, reset, clean o cambi branch forzati. Se il branch lo
 
 ## Pause tra le verifiche locali
 
-Per le sequenze di verifiche locali, eseguire uno script per volta e mantenere separato ogni comando: dopo un esito positivo mostrare `Premi un tasto per continuare...`, attendere un tasto e poi eseguire `clear` prima del comando successivo. In Bash il passaggio è `read -r -n 1 -s -p "Premi un tasto per continuare..." _; printf '\\n'; clear`. Se uno script termina con un codice diverso da zero, non eseguire la pausa né `clear`: lasciare l'output visibile e fermarsi prima dello script successivo.
+Per le sequenze di verifiche locali, eseguire uno script per volta e mantenere separato ogni comando: dopo un esito positivo mostrare `Premi un tasto per continuare...`, attendere un tasto e poi eseguire `clear` prima del comando successivo. In Bash il passaggio è `read -r -n 1 -s -p "Premi un tasto per continuare..." _; echo; clear`. Se uno script termina con un codice diverso da zero, non eseguire la pausa né `clear`: lasciare l'output visibile e fermarsi prima dello script successivo.
 
 ## Procedura di avvio Linux
 
