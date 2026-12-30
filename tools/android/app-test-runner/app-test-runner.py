@@ -37,6 +37,10 @@ PARAM_KEYS = {
 OPTIONAL_PARAM_KEYS = {"app_activity"}
 MODES = ("run", "pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e")
 LOGCAT_FILTER = re.compile(r"Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc")
+WARNING_PATTERN = re.compile(
+    r"\b(?:WARNING|WARN|AVVISO|ATTENZIONE|[A-Za-z]+Warning)\b", re.IGNORECASE,
+)
+CAPTURED_WARNINGS: list[str] = []
 UI_E2E_SUITE = ROOT / "scripts" / "test" / "test-suite.py"
 ACTIVE_PROJECT_CONFIG: dict[str, Any] | None = None
 ACTIVE_PROJECT_CONFIG_PATH: str | None = None
@@ -244,6 +248,10 @@ def run_process(
     completed = subprocess.CompletedProcess(
         [str(item) for item in argv], process.returncode, output or "",
     )
+    for line in completed.stdout.splitlines():
+        value = line.strip()
+        if WARNING_PATTERN.search(value) and value and value not in CAPTURED_WARNINGS:
+            CAPTURED_WARNINGS.append(value)
     if verbose:
         if completed.stdout:
             print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n", flush=True)
@@ -492,10 +500,8 @@ def print_result_summary(report: dict[str, Any], report_path: Path) -> None:
     phases = report.get("phases", {})
     failures: list[tuple[str, dict[str, Any]]] = []
     warnings: list[str] = []
-    warning_pattern = re.compile(
-        r"\b(?:WARNING|WARN|AVVISO|ATTENZIONE|DeprecationWarning|ResourceWarning)\b",
-        re.IGNORECASE,
-    )
+    warnings.extend(CAPTURED_WARNINGS)
+    warning_pattern = WARNING_PATTERN
     for name, phase in phases.items():
         if not isinstance(phase, dict):
             continue
@@ -547,6 +553,7 @@ def print_result_summary(report: dict[str, Any], report_path: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    CAPTURED_WARNINGS.clear()
     started = time.monotonic()
     report: dict[str, Any] = {
         "tool": "app-test-runner",
