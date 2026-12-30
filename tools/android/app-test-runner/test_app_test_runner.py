@@ -298,6 +298,44 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertIn("child output", captured.getvalue())
         self.assertIn("[DEBUG] exit=0", captured.getvalue())
 
+    def test_default_result_summary_reports_specific_failures_and_warnings(self):
+        report = {
+            "result": "FAIL",
+            "primary_error": None,
+            "cleanup_error": "Listener terminato senza annuncio",
+            "phases": {
+                "test": {
+                    "status": "PASS",
+                    "output": "WARNING: avviso specifico del test\\n",
+                },
+                "cleanup": {
+                    "status": "FAIL",
+                    "diagnostic": {"error": "Listener terminato senza annuncio"},
+                    "output": "ERROR: evento di accessibilità non ricevuto\\n",
+                },
+            },
+        }
+        captured = io.StringIO()
+        with redirect_stdout(captured):
+            RUNNER.print_result_summary(report, Path("report.json"))
+        output = captured.getvalue()
+        self.assertIn("FAIL cleanup: Listener terminato senza annuncio", output)
+        self.assertIn("ERROR: evento di accessibilità non ricevuto", output)
+        self.assertIn("WARNING: WARNING: avviso specifico del test", output)
+        self.assertIn("Report completo: report.json", output)
+        self.assertNotIn("APP_TEST_RUNNER_RESULT=", output)
+
+    def test_default_result_summary_reports_orchestration_error_without_phase(self):
+        report = {
+            "result": "FAIL",
+            "primary_error": "ADB non trovato",
+            "phases": {},
+        }
+        captured = io.StringIO()
+        with redirect_stdout(captured):
+            RUNNER.print_result_summary(report, Path("report.json"))
+        self.assertIn("FAIL orchestrazione: ADB non trovato", captured.getvalue())
+
     def test_run_process_ctrl_c_terminates_the_running_child(self):
         process = mock.Mock()
         process.poll.return_value = None
